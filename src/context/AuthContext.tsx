@@ -1,8 +1,17 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import type { Session, User } from '@supabase/supabase-js';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { ProfileRecord } from '../types/playlist';
 import { useToast } from './ToastContext';
+import {
+  GUEST_SCOPE,
+  getUserScope,
+  migrateLegacyGlobalKeys,
+  clearUserCachedStorage,
+  readUserString,
+  writeUserString
+} from '../lib/userStorage';
+import { clearAllFeedCaches } from '../services/feedService';
 
 interface AuthResult {
   error?: string;
@@ -12,6 +21,7 @@ interface AuthResult {
 interface AuthContextType {
   session: Session | null;
   authUser: User | null;
+  userScope: string;
   profile: ProfileRecord | null;
   loading: boolean;
   isGuest: boolean;
@@ -28,8 +38,6 @@ interface AuthContextType {
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
-
-const GUEST_DISMISSED_KEY = 'moodsonix_guest_mode';
 
 function deriveUsername(user: User): string {
   const meta = user.user_metadata || {};
@@ -48,12 +56,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [profile, setProfile] = useState<ProfileRecord | null>(null);
   const [loading, setLoading] = useState<boolean>(true);
   const [authMode, setAuthMode] = useState<'login' | 'signup'>('login');
+  const prevUserIdRef = useRef<string | null>(null);
+
   const [showAuthModal, setShowAuthModal] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
     // Never block shared playlist URLs with an auth gate on first load
     if (window.location.pathname.startsWith('/playlist/')) return false;
-    // Show auth screen on first visit unless user already chose "Continue as guest"
-    return localStorage.getItem(GUEST_DISMISSED_KEY) !== 'true';
+    // Check both namespaced and legacy dismissed key on initial render
+    const dismissed =
+      readUserString(GUEST_SCOPE, 'dismissed') === 'true' ||
+      localStorage.getItem('moodsonix_guest_mode') === 'true';
+    return !dismissed;
   });
 
   const ensureProfile = useCallback(async (user: User) => {
@@ -106,8 +119,41 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
+  const handleUserTransition = useCallback(
+    (nextSession: Session | null) => {
+      const nextUser = nextSession?.user ?? null;
+      const nextUserId = nextUser?.id ?? null;
+      const prevUserId = prevUserIdRef.current;
+
+      // Migrate legacy global keys once into the initial active user/guest namespace
+      migrateLegacyGlobalKeys(nextUserId);
+
+      if (prevUserId && prevUserId !== nextUserId) {
+        clearUserCachedStorage(prevUserId);
+      }
+      if (prevUserId !== nextUserId) {
+        clearAllFeedCaches();
+        setProfile(null);
+      }
+
+      prevUserIdRef.current = nextUserId;
+      setSession(nextSession);
+      setAuthUser(nextUser);
+
+      if (nextUser) {
+        setShowAuthModal(false);
+        ensureProfile(nextUser);
+      } else {
+        setProfile(null);
+      }
+      setLoading(false);
+    },
+    [ensureProfile]
+  );
+
   useEffect(() => {
     if (!supabase || !isSupabaseConfigured) {
+      migrateLegacyGlobalKeys(null);
       setLoading(false);
       return;
     }
@@ -119,38 +165,19 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (error) {
         console.warn('[Moodsonix Auth] getSession error:', error.message);
       }
-      const currentSession = data?.session ?? null;
-      setSession(currentSession);
-      setAuthUser(currentSession?.user ?? null);
-
-      if (currentSession?.user) {
-        setShowAuthModal(false);
-        ensureProfile(currentSession.user);
-      } else {
-        setProfile(null);
-      }
-      setLoading(false);
+      handleUserTransition(data?.session ?? null);
     });
 
     const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
       if (!mounted) return;
-      setSession(nextSession);
-      setAuthUser(nextSession?.user ?? null);
-
-      if (nextSession?.user) {
-        setShowAuthModal(false);
-        ensureProfile(nextSession.user);
-      } else {
-        setProfile(null);
-      }
-      setLoading(false);
+      handleUserTransition(nextSession);
     });
 
     return () => {
       mounted = false;
       listener.subscription.unsubscribe();
     };
-  }, [ensureProfile]);
+  }, [handleUserTransition]);
 
   const signUpWithEmail = async (
     email: string,
@@ -179,8 +206,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
 
     if (data.user && data.session) {
-      await ensureProfile(data.user);
-      setShowAuthModal(false);
+      handleUserTransition(data.session);
       showToast(`Welcome to Moodsonix, ${cleanName}!`, 'success');
       return {};
     }
@@ -209,9 +235,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       return { error: error.message };
     }
 
-    if (data.user) {
-      await ensureProfile(data.user);
-      setShowAuthModal(false);
+    if (data.user && data.session) {
+      handleUserTransition(data.session);
       showToast('Signed in successfully', 'success');
     }
 
@@ -237,6 +262,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const signOut = async () => {
+    const previousId = authUser?.id;
     if (supabase) {
       const { error } = await supabase.auth.signOut();
       if (error) {
@@ -244,10 +270,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         return;
       }
     }
+    if (previousId) {
+      clearUserCachedStorage(previousId);
+    }
+    clearAllFeedCaches();
+    prevUserIdRef.current = null;
     setSession(null);
     setAuthUser(null);
     setProfile(null);
-    localStorage.setItem(GUEST_DISMISSED_KEY, 'true');
+    writeUserString(GUEST_SCOPE, 'dismissed', 'true');
     showToast('Signed out. Switched to local guest mode.', 'info');
   };
 
@@ -287,15 +318,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const continueAsGuest = () => {
-    localStorage.setItem(GUEST_DISMISSED_KEY, 'true');
+    writeUserString(GUEST_SCOPE, 'dismissed', 'true');
     setShowAuthModal(false);
   };
+
+  const userScope = getUserScope(authUser?.id);
 
   return (
     <AuthContext.Provider
       value={{
         session,
         authUser,
+        userScope,
         profile,
         loading,
         isGuest: !authUser,

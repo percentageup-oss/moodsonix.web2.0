@@ -15,9 +15,22 @@ const supabaseUrl =
     ? normalizedEnvUrl
     : FALLBACK_SUPABASE_URL;
 
-// Ignore envKey if it is empty or accidentally holds a URL instead of a key
+function isServiceRoleKey(key: string): boolean {
+  if (!key) return false;
+  if (key.startsWith('sb_secret_')) return true;
+  try {
+    const parts = key.split('.');
+    if (parts.length === 3) {
+      const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+      return payload?.role === 'service_role';
+    }
+  } catch {}
+  return false;
+}
+
+// Ignore envKey if empty, accidentally holds a URL, or is a service role key
 const supabaseAnonKey =
-  envKey && !/^https?:\/\//i.test(envKey)
+  envKey && !/^https?:\/\//i.test(envKey) && !isServiceRoleKey(envKey)
     ? envKey
     : FALLBACK_SUPABASE_ANON_KEY;
 

@@ -1,9 +1,10 @@
 import React, { useState, useEffect } from 'react';
+import { useAuth } from '../context/AuthContext';
 import { useUser } from '../context/UserContext';
 import { useQueue } from '../context/QueueContext';
 import { usePlayer } from '../context/PlayerContext';
 import { Song } from '../types/music';
-import { searchMusic } from '../services/musicApi';
+import { fetchUserFeed, getCachedUserFeed } from '../services/feedService';
 import { SongCard } from '../components/music/SongCard';
 import { SongRow } from '../components/music/SongRow';
 import {
@@ -17,8 +18,7 @@ import {
   Heart,
   TrendingUp,
   History,
-  ArrowRight,
-  Loader2
+  ArrowRight
 } from 'lucide-react';
 import { cn } from '../lib/utils';
 
@@ -46,13 +46,32 @@ export const HomePage: React.FC<HomePageProps> = ({
   onOpenPlaylistImporter,
   onShareSong
 }) => {
+  const { userScope, loading: authLoading } = useAuth();
   const { user } = useUser();
-  const { history, likedSongs } = useQueue();
+  const {
+    history,
+    likedSongs,
+    followedArtists,
+    likedLoading,
+    followedLoading,
+    historyLoading
+  } = useQueue();
   const { playSong } = usePlayer();
 
   const [searchInput, setSearchInput] = useState('');
-  const [featuredTracks, setFeaturedTracks] = useState<Song[]>([]);
-  const [isLoadingFeatured, setIsLoadingFeatured] = useState(false);
+  const [feedState, setFeedState] = useState<{
+    scope: string;
+    tracks: Song[];
+    loading: boolean;
+  }>(() => ({
+    scope: userScope,
+    tracks: [],
+    loading: true
+  }));
+
+  const isLibraryLoading = authLoading || likedLoading || followedLoading || historyLoading;
+  const featuredTracks = feedState.scope === userScope ? feedState.tracks : [];
+  const isLoadingFeatured = isLibraryLoading || feedState.scope !== userScope || feedState.loading;
 
   // Time-adaptive greeting
   const getGreeting = () => {
@@ -62,27 +81,39 @@ export const HomePage: React.FC<HomePageProps> = ({
     return 'Good evening';
   };
 
-  // Fetch initial curated discovery tracks on mount
+  // Fetch per-user personalized discovery feed from followed artists, liked songs, and history
   useEffect(() => {
-    const fetchFeatured = async () => {
-      setIsLoadingFeatured(true);
-      try {
-        const query = likedSongs.length > 0
-          ? `${likedSongs[0].artist} music`
-          : 'top hits music chill';
-        const { results } = await searchMusic(query);
-        if (results && results.length > 0) {
-          setFeaturedTracks(results.slice(0, 10));
-        }
-      } catch {
-        // Ignored
-      } finally {
-        setIsLoadingFeatured(false);
-      }
-    };
+    if (isLibraryLoading) {
+      setFeedState({ scope: userScope, tracks: [], loading: true });
+      return;
+    }
 
-    fetchFeatured();
-  }, [likedSongs.length]);
+    const cached = getCachedUserFeed(userScope, followedArtists, likedSongs, history);
+    if (cached && cached.length > 0) {
+      setFeedState({ scope: userScope, tracks: cached, loading: false });
+      return;
+    }
+
+    const controller = new AbortController();
+    let active = true;
+
+    setFeedState({ scope: userScope, tracks: [], loading: true });
+
+    fetchUserFeed(userScope, followedArtists, likedSongs, history, controller.signal)
+      .then((tracks) => {
+        if (!active || controller.signal.aborted) return;
+        setFeedState({ scope: userScope, tracks, loading: false });
+      })
+      .catch((err) => {
+        if (!active || controller.signal.aborted || err?.name === 'AbortError') return;
+        setFeedState({ scope: userScope, tracks: [], loading: false });
+      });
+
+    return () => {
+      active = false;
+      controller.abort();
+    };
+  }, [userScope, isLibraryLoading, followedArtists, likedSongs, history]);
 
   const handleSearchSubmit = (e: React.FormEvent) => {
     e.preventDefault();

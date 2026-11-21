@@ -2,8 +2,16 @@
 // Handles local storage persistence, network classification, PerformanceObserver measurement,
 // and bitrate-based playback estimation.
 
+import { GUEST_SCOPE, getUserScope, userStorageKey } from '../lib/userStorage';
+
 export const DATA_USAGE_STORAGE_KEY = 'moodsonix_data_usage_v1';
 export const MAX_STORED_DAYS = 400;
+
+let activeScope: string = GUEST_SCOPE;
+
+function getScopedStorageKey(): string {
+  return userStorageKey(activeScope, 'data_usage');
+}
 
 // Editable bitrates constant as specified:
 // Audio: 128 kbps
@@ -70,6 +78,17 @@ function notifyListeners() {
 
 // In-memory cache of stored records
 let memoryStore: DataUsageStorage | null = null;
+
+export function setDataUsageScope(scopeOrUserId?: string | null): void {
+  const nextScope = getUserScope(scopeOrUserId);
+  if (nextScope === activeScope && memoryStore !== null) {
+    return;
+  }
+  activeScope = nextScope;
+  memoryStore = null;
+  loadDataUsage();
+  notifyListeners();
+}
 
 // Return local date key in YYYY-MM-DD format (rolls over at local midnight)
 export function getLocalDateKey(date: Date = new Date()): string {
@@ -148,7 +167,7 @@ export function loadDataUsage(): DataUsageStorage {
     return memoryStore;
   }
   try {
-    const raw = localStorage.getItem(DATA_USAGE_STORAGE_KEY);
+    const raw = localStorage.getItem(getScopedStorageKey());
     if (raw) {
       const parsed = JSON.parse(raw);
       if (typeof parsed === 'object' && parsed !== null) {
@@ -166,7 +185,7 @@ function persistStore(data: DataUsageStorage) {
   try {
     const pruned = pruneOlderThan400Days(data);
     memoryStore = pruned;
-    localStorage.setItem(DATA_USAGE_STORAGE_KEY, JSON.stringify(pruned));
+    localStorage.setItem(getScopedStorageKey(), JSON.stringify(pruned));
   } catch (err) {
     console.warn('[Moodsonix] Failed to persist data usage to localStorage:', err);
   }
@@ -251,7 +270,7 @@ export function recordSongPlay() {
 
 export function clearDataUsageHistory() {
   try {
-    localStorage.removeItem(DATA_USAGE_STORAGE_KEY);
+    localStorage.removeItem(getScopedStorageKey());
     memoryStore = {};
     notifyListeners();
   } catch (err) {

@@ -20,6 +20,11 @@ import {
 } from 'lucide-react';
 import { PWAInstallButton } from '../components/common/PWAInstallButton';
 
+import { GUEST_SCOPE, readUserJson } from '../lib/userStorage';
+import { Song } from '../types/music';
+import { FollowedArtist } from '../types/artist';
+import { Playlist } from '../types/playlist';
+
 interface AccountPageProps {
   onOpenTools: () => void;
   onOpenShortcuts: () => void;
@@ -42,16 +47,14 @@ export const AccountPage: React.FC<AccountPageProps> = ({
 
   const hasLocalItemsToSync = (() => {
     if (user.isGuest) return false;
-    try {
-      const localLiked = JSON.parse(localStorage.getItem('moodsonix_liked') || '[]');
-      const localPl = JSON.parse(localStorage.getItem('moodsonix_local_playlists') || '[]');
-      return (
-        (Array.isArray(localLiked) && localLiked.length > 0) ||
-        (Array.isArray(localPl) && localPl.length > 0)
-      );
-    } catch {
-      return false;
-    }
+    const localLiked = readUserJson<Song[]>(GUEST_SCOPE, 'liked_songs', []);
+    const localFollowed = readUserJson<FollowedArtist[]>(GUEST_SCOPE, 'followed_artists', []);
+    const localPl = readUserJson<Playlist[]>(GUEST_SCOPE, 'playlists', []);
+    return (
+      (Array.isArray(localLiked) && localLiked.length > 0) ||
+      (Array.isArray(localFollowed) && localFollowed.length > 0) ||
+      (Array.isArray(localPl) && localPl.length > 0)
+    );
   })();
 
   const handleSaveUsername = async (e: React.FormEvent) => {

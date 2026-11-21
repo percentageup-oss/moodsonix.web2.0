@@ -1,6 +1,6 @@
 import React from 'react';
 import { usePlaylists } from '../../context/PlaylistContext';
-import { CloudUpload, Heart, ListMusic, Loader2, X } from 'lucide-react';
+import { CloudUpload, Heart, ListMusic, Users, Loader2, X } from 'lucide-react';
 
 export const CloudSyncModal: React.FC = () => {
   const {
@@ -13,7 +13,7 @@ export const CloudSyncModal: React.FC = () => {
 
   if (!showSyncOffer) return null;
 
-  const { localLikedCount, localPlaylistCount } = localSyncSummary;
+  const { localLikedCount, localFollowedCount, localPlaylistCount } = localSyncSummary;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-in fade-in duration-200">
@@ -38,7 +38,7 @@ export const CloudSyncModal: React.FC = () => {
           Upload your local library to the cloud?
         </h2>
         <p className="text-xs text-[var(--text-secondary)] mt-1.5 leading-relaxed">
-          We found music saved locally on this device from guest mode. We can upload it to your account without creating duplicates.
+          We found music saved locally on this device from guest mode. We can merge it into your account without creating duplicates.
         </p>
 
         <div className="mt-4 p-3.5 rounded-2xl bg-[var(--surface)] border border-[var(--border-color)] space-y-2 text-xs">
@@ -46,10 +46,21 @@ export const CloudSyncModal: React.FC = () => {
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-[var(--text-secondary)]">
                 <Heart className="w-4 h-4 text-red-500 fill-current" />
-                Local liked songs
+                Guest liked songs
               </span>
               <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
                 {localLikedCount}
+              </span>
+            </div>
+          )}
+          {localFollowedCount > 0 && (
+            <div className="flex items-center justify-between">
+              <span className="flex items-center gap-2 text-[var(--text-secondary)]">
+                <Users className="w-4 h-4 text-[var(--accent)]" />
+                Guest followed artists
+              </span>
+              <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
+                {localFollowedCount}
               </span>
             </div>
           )}
@@ -57,7 +68,7 @@ export const CloudSyncModal: React.FC = () => {
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-2 text-[var(--text-secondary)]">
                 <ListMusic className="w-4 h-4 text-[var(--accent)]" />
-                Local playlists
+                Guest playlists
               </span>
               <span className="font-mono font-semibold text-[var(--text-primary)] tabular-nums">
                 {localPlaylistCount}

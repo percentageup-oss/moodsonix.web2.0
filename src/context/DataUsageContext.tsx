@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useMemo, useCallback } from 'react';
+import { useAuth } from './AuthContext';
 import { usePlayer } from './PlayerContext';
 import {
   DayDataUsageRecord,
@@ -7,6 +8,7 @@ import {
   STREAM_BITRATES,
   getLocalDateKey,
   loadDataUsage,
+  setDataUsageScope,
   subscribeDataUsage,
   recordPlaybackProgress,
   recordSongPlay,
@@ -37,12 +39,23 @@ interface DataUsageContextType {
 const DataUsageContext = createContext<DataUsageContextType | undefined>(undefined);
 
 export const DataUsageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { userScope } = useAuth();
   const { currentSong, playbackState, effectiveQuality } = usePlayer();
-  const [dataUsageMap, setDataUsageMap] = useState<DataUsageStorage>(() => loadDataUsage());
+  const [dataUsageMap, setDataUsageMap] = useState<DataUsageStorage>(() => {
+    setDataUsageScope(userScope);
+    return loadDataUsage();
+  });
   const [currentBucket, setCurrentBucket] = useState<ConnectionBucket>(() => getCurrentBucket());
 
   const lastTickRef = useRef<number>(Date.now());
   const lastPlayedSongIdRef = useRef<string | null>(null);
+
+  // Switch active data usage namespace whenever userScope changes
+  useEffect(() => {
+    setDataUsageScope(userScope);
+    setDataUsageMap({ ...loadDataUsage() });
+    lastPlayedSongIdRef.current = null;
+  }, [userScope]);
 
   // Subscribe to store updates
   useEffect(() => {

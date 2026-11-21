@@ -1,13 +1,19 @@
-import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useRef } from 'react';
 import { Song } from '../types/music';
+import { FollowedArtist } from '../types/artist';
 import { Playlist, PlaylistSong } from '../types/playlist';
 import { useAuth } from './AuthContext';
 import { useToast } from './ToastContext';
 import { useQueue } from './QueueContext';
 import { supabase } from '../lib/supabase';
-
-const LOCAL_PLAYLISTS_KEY = 'moodsonix_local_playlists';
-const LOCAL_LIKED_KEY = 'moodsonix_liked';
+import {
+  GUEST_SCOPE,
+  readUserJson,
+  writeUserJson,
+  readUserString,
+  writeUserString,
+  clearGuestLibraryStorage
+} from '../lib/userStorage';
 
 interface CreatePlaylistInput {
   name: string;
@@ -23,6 +29,7 @@ interface FetchPlaylistResult {
 
 interface LocalSyncSummary {
   localLikedCount: number;
+  localFollowedCount: number;
   localPlaylistCount: number;
 }
 
@@ -61,26 +68,19 @@ interface PlaylistContextType {
 
 const PlaylistContext = createContext<PlaylistContextType | undefined>(undefined);
 
-function loadLocalPlaylists(): Playlist[] {
-  const raw = localStorage.getItem(LOCAL_PLAYLISTS_KEY);
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+function loadGuestPlaylists(): Playlist[] {
+  const parsed = readUserJson<Playlist[]>(GUEST_SCOPE, 'playlists', []);
+  return Array.isArray(parsed) ? parsed : [];
 }
 
-function loadLocalLikedSongs(): Song[] {
-  const raw = localStorage.getItem(LOCAL_LIKED_KEY);
-  if (!raw) return [];
-  try {
-    const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
-  } catch {
-    return [];
-  }
+function loadGuestLikedSongs(): Song[] {
+  const parsed = readUserJson<Song[]>(GUEST_SCOPE, 'liked_songs', []);
+  return Array.isArray(parsed) ? parsed : [];
+}
+
+function loadGuestFollowedArtists(): FollowedArtist[] {
+  const parsed = readUserJson<FollowedArtist[]>(GUEST_SCOPE, 'followed_artists', []);
+  return Array.isArray(parsed) ? parsed : [];
 }
 
 function mapRowToPlaylistSong(row: any): PlaylistSong {
@@ -121,11 +121,12 @@ function mapRowToPlaylist(
     .map(mapRowToPlaylistSong)
     .sort((a: PlaylistSong, b: PlaylistSong) => a.position - b.position);
 
-  const ownerInfo = ownerMap?.get(row.owner_id);
+  const ownerId = row.user_id || row.owner_id;
+  const ownerInfo = ownerMap?.get(ownerId);
 
   return {
     id: row.id,
-    ownerId: row.owner_id,
+    ownerId,
     ownerName: ownerInfo?.username || row.owner_name || 'Listener',
     ownerAvatar: ownerInfo?.avatar_url ?? null,
     name: row.name,
@@ -162,11 +163,17 @@ async function fetchOwnersMap(ownerIds: string[]) {
 }
 
 export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const { authUser, profile, loading: authLoading } = useAuth();
-  const { refreshLikedSongs } = useQueue();
+  const { authUser, userScope, profile, loading: authLoading } = useAuth();
+  const { refreshLikedSongs, refreshFollowedArtists } = useQueue();
   const { showToast } = useToast();
 
-  const [myPlaylists, setMyPlaylists] = useState<Playlist[]>(() => loadLocalPlaylists());
+  const [scopedPlaylists, setScopedPlaylists] = useState<{
+    scope: string;
+    items: Playlist[];
+  }>(() => ({
+    scope: userScope,
+    items: userScope === GUEST_SCOPE ? loadGuestPlaylists() : []
+  }));
   const [myPlaylistsLoading, setMyPlaylistsLoading] = useState<boolean>(false);
 
   const [publicPlaylists, setPublicPlaylists] = useState<Playlist[]>([]);
@@ -178,21 +185,45 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [showSyncOffer, setShowSyncOffer] = useState<boolean>(false);
   const [localSyncSummary, setLocalSyncSummary] = useState<LocalSyncSummary>({
     localLikedCount: 0,
+    localFollowedCount: 0,
     localPlaylistCount: 0
   });
   const [isSyncingToCloud, setIsSyncingToCloud] = useState<boolean>(false);
 
-  // Persist guest playlists locally
+  const activeScopeRef = useRef<string>(userScope);
+  activeScopeRef.current = userScope;
+
+  // Synchronously guarantee previous user's playlists never show even for 1 frame
+  const myPlaylists = scopedPlaylists.scope === userScope ? scopedPlaylists.items : [];
+
+  const setMyPlaylists = useCallback(
+    (updater: Playlist[] | ((curr: Playlist[]) => Playlist[])) => {
+      setScopedPlaylists((prev) => {
+        const currentItems = prev.scope === userScope ? prev.items : [];
+        const nextItems =
+          typeof updater === 'function' ? updater(currentItems) : updater;
+        return { scope: userScope, items: nextItems };
+      });
+    },
+    [userScope]
+  );
+
+  // Persist guest playlists locally under moodsonix:guest:playlists
   useEffect(() => {
-    if (!authUser) {
-      localStorage.setItem(LOCAL_PLAYLISTS_KEY, JSON.stringify(myPlaylists));
+    if (!authUser && scopedPlaylists.scope === GUEST_SCOPE) {
+      writeUserJson(GUEST_SCOPE, 'playlists', scopedPlaylists.items);
     }
-  }, [myPlaylists, authUser]);
+  }, [scopedPlaylists, authUser]);
 
   const refreshMyPlaylists = useCallback(async () => {
-    if (!authUser || !supabase) {
-      setMyPlaylists(loadLocalPlaylists());
-      setMyPlaylistsLoading(false);
+    const requestScope = userScope;
+    const requestUserId = authUser?.id;
+
+    if (!requestUserId || !supabase) {
+      if (activeScopeRef.current === requestScope) {
+        setScopedPlaylists({ scope: GUEST_SCOPE, items: loadGuestPlaylists() });
+        setMyPlaylistsLoading(false);
+      }
       return;
     }
 
@@ -201,12 +232,13 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const { data, error } = await supabase
         .from('playlists')
         .select(
-          'id, owner_id, name, description, is_public, created_at, updated_at, playlist_songs(id, playlist_id, video_id, title, artist, thumbnail, duration, position, added_at)'
+          'id, user_id, name, description, is_public, created_at, updated_at, playlist_songs(id, playlist_id, video_id, title, artist, thumbnail, duration, position, added_at)'
         )
-        .eq('owner_id', authUser.id)
+        .eq('user_id', requestUserId)
         .order('updated_at', { ascending: false });
 
       if (error) throw error;
+      if (activeScopeRef.current !== requestScope) return;
 
       const ownerName =
         profile?.username ||
@@ -215,18 +247,21 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         'Listener';
 
       const ownerMap = new Map<string, { username: string; avatar_url: string | null }>([
-        [authUser.id, { username: ownerName, avatar_url: profile?.avatar_url || null }]
+        [requestUserId, { username: ownerName, avatar_url: profile?.avatar_url || null }]
       ]);
 
       const mapped = (data || []).map((row: any) => mapRowToPlaylist(row, ownerMap));
-      setMyPlaylists(mapped);
+      setScopedPlaylists({ scope: requestScope, items: mapped });
     } catch (err: any) {
+      if (activeScopeRef.current !== requestScope) return;
       console.error('[Moodsonix] Failed to fetch playlists:', err);
       showToast('Failed to load your playlists', 'error');
     } finally {
-      setMyPlaylistsLoading(false);
+      if (activeScopeRef.current === requestScope) {
+        setMyPlaylistsLoading(false);
+      }
     }
-  }, [authUser, profile, showToast]);
+  }, [authUser, userScope, profile, showToast]);
 
   const refreshPublicPlaylists = useCallback(async () => {
     if (!supabase) {
@@ -241,7 +276,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const { data, error } = await supabase
         .from('playlists')
         .select(
-          'id, owner_id, name, description, is_public, created_at, updated_at, playlist_songs(id, playlist_id, video_id, title, artist, thumbnail, duration, position, added_at)'
+          'id, user_id, name, description, is_public, created_at, updated_at, playlist_songs(id, playlist_id, video_id, title, artist, thumbnail, duration, position, added_at)'
         )
         .eq('is_public', true)
         .order('updated_at', { ascending: false })
@@ -250,7 +285,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (error) throw error;
 
       const rows = data || [];
-      const ownerIds = rows.map((r: any) => r.owner_id);
+      const ownerIds = rows.map((r: any) => r.user_id || r.owner_id);
       const ownerMap = await fetchOwnersMap(ownerIds);
 
       const mapped = rows.map((row: any) => mapRowToPlaylist(row, ownerMap));
@@ -263,35 +298,49 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   }, []);
 
+  // Immediately reset user playlists & sync state on userScope change, then refetch
   useEffect(() => {
     if (authLoading) return;
-    refreshMyPlaylists();
-  }, [authLoading, refreshMyPlaylists]);
 
-  // Offer first-login local-to-cloud sync if local data exists
+    setAddToPlaylistTarget(null);
+    setShowSyncOffer(false);
+
+    if (!authUser) {
+      setScopedPlaylists({ scope: GUEST_SCOPE, items: loadGuestPlaylists() });
+      setMyPlaylistsLoading(false);
+      return;
+    }
+
+    setScopedPlaylists({ scope: userScope, items: [] });
+    void refreshMyPlaylists();
+  }, [authLoading, authUser?.id, userScope, refreshMyPlaylists]);
+
+  // Offer first-login guest-to-account merge if guest likes, follows, or playlists exist
   useEffect(() => {
     if (authLoading || !authUser || !supabase) return;
 
-    const promptedKey = `moodsonix_cloud_sync_prompted_${authUser.id}`;
-    if (localStorage.getItem(promptedKey) === 'true') return;
+    const alreadyPrompted = readUserString(authUser.id, 'cloud_sync_prompted') === 'true';
+    if (alreadyPrompted) return;
 
-    const localLiked = loadLocalLikedSongs();
-    const localPlaylists = loadLocalPlaylists();
+    const guestLiked = loadGuestLikedSongs();
+    const guestFollowed = loadGuestFollowedArtists();
+    const guestPlaylists = loadGuestPlaylists();
 
-    if (localLiked.length > 0 || localPlaylists.length > 0) {
+    if (guestLiked.length > 0 || guestFollowed.length > 0 || guestPlaylists.length > 0) {
       setLocalSyncSummary({
-        localLikedCount: localLiked.length,
-        localPlaylistCount: localPlaylists.length
+        localLikedCount: guestLiked.length,
+        localFollowedCount: guestFollowed.length,
+        localPlaylistCount: guestPlaylists.length
       });
       setShowSyncOffer(true);
     } else {
-      localStorage.setItem(promptedKey, 'true');
+      writeUserString(authUser.id, 'cloud_sync_prompted', 'true');
     }
   }, [authLoading, authUser]);
 
   const dismissSyncOffer = () => {
     if (authUser) {
-      localStorage.setItem(`moodsonix_cloud_sync_prompted_${authUser.id}`, 'true');
+      writeUserString(authUser.id, 'cloud_sync_prompted', 'true');
     }
     setShowSyncOffer(false);
   };
@@ -301,14 +350,16 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     setIsSyncingToCloud(true);
     try {
-      const localLiked = loadLocalLikedSongs();
-      const localPlaylists = loadLocalPlaylists();
+      const guestLiked = loadGuestLikedSongs();
+      const guestFollowed = loadGuestFollowedArtists();
+      const guestPlaylists = loadGuestPlaylists();
 
       let uploadedLikes = 0;
+      let uploadedFollows = 0;
       let uploadedPlaylists = 0;
 
-      // 1. Sync liked songs without duplicates (using video_id)
-      if (localLiked.length > 0) {
+      // 1. Merge guest liked songs without duplicates (using video_id)
+      if (guestLiked.length > 0) {
         const { data: existingLikes } = await supabase
           .from('liked_songs')
           .select('video_id')
@@ -318,7 +369,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           (existingLikes || []).map((r: any) => r.video_id)
         );
 
-        const toInsert = localLiked
+        const toInsert = guestLiked
           .filter((s) => s.id && !existingIds.has(s.id))
           .map((s) => ({
             user_id: authUser.id,
@@ -331,25 +382,63 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (toInsert.length > 0) {
           const { error: likeInsertErr } = await supabase
             .from('liked_songs')
-            .insert(toInsert);
+            .upsert(toInsert, { onConflict: 'user_id,video_id' });
           if (likeInsertErr) throw likeInsertErr;
           uploadedLikes = toInsert.length;
         }
       }
 
-      // 2. Sync local playlists without duplicate video_id inside playlists
-      if (localPlaylists.length > 0) {
+      // 2. Merge guest followed artists without duplicates (using artist_id)
+      if (guestFollowed.length > 0) {
+        const { data: existingFollows } = await supabase
+          .from('followed_artists')
+          .select('artist_id')
+          .eq('user_id', authUser.id);
+
+        const existingArtistIds = new Set(
+          (existingFollows || []).map((r: any) => String(r.artist_id).toLowerCase())
+        );
+
+        const seenFollowIds = new Set<string>();
+        const followsToInsert = guestFollowed
+          .filter((a) => {
+            const aid = String(a.id || a.name).trim();
+            const norm = aid.toLowerCase();
+            if (!aid || existingArtistIds.has(norm) || seenFollowIds.has(norm)) return false;
+            seenFollowIds.add(norm);
+            return true;
+          })
+          .map((a) => ({
+            user_id: authUser.id,
+            artist_id: String(a.id || a.name),
+            artist_name: a.name,
+            avatar_url: a.avatarUrl || null,
+            genre: a.genre || null,
+            monthly_listeners: a.monthlyListeners || null
+          }));
+
+        if (followsToInsert.length > 0) {
+          const { error: followInsertErr } = await supabase
+            .from('followed_artists')
+            .upsert(followsToInsert, { onConflict: 'user_id,artist_id' });
+          if (followInsertErr) throw followInsertErr;
+          uploadedFollows = followsToInsert.length;
+        }
+      }
+
+      // 3. Merge guest playlists without duplicate video_id inside playlists
+      if (guestPlaylists.length > 0) {
         const { data: existingCloudPlaylists } = await supabase
           .from('playlists')
           .select('id, name, playlist_songs(video_id, position)')
-          .eq('owner_id', authUser.id);
+          .eq('user_id', authUser.id);
 
         const cloudByName = new Map<string, any>();
         for (const cp of existingCloudPlaylists || []) {
           cloudByName.set(String(cp.name).trim().toLowerCase(), cp);
         }
 
-        for (const lp of localPlaylists) {
+        for (const lp of guestPlaylists) {
           const normName = lp.name.trim().toLowerCase();
           const match = cloudByName.get(normName);
 
@@ -368,7 +457,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             const { data: createdPl, error: createErr } = await supabase
               .from('playlists')
               .insert({
-                owner_id: authUser.id,
+                user_id: authUser.id,
                 name: lp.name.trim(),
                 description: lp.description || '',
                 is_public: Boolean(lp.isPublic)
@@ -389,6 +478,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             if (!vid || existingVideoIds.has(vid) || seenLocal.has(vid)) continue;
             seenLocal.add(vid);
             songsToInsert.push({
+              user_id: authUser.id,
               playlist_id: targetPlaylistId,
               video_id: vid,
               title: ps.song?.title || 'Unknown Title',
@@ -409,20 +499,24 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         }
       }
 
-      localStorage.setItem(`moodsonix_cloud_sync_prompted_${authUser.id}`, 'true');
-      localStorage.removeItem(LOCAL_LIKED_KEY);
-      localStorage.removeItem(LOCAL_PLAYLISTS_KEY);
+      writeUserString(authUser.id, 'cloud_sync_prompted', 'true');
+      clearGuestLibraryStorage();
 
-      await Promise.all([refreshLikedSongs(), refreshMyPlaylists(), refreshPublicPlaylists()]);
+      await Promise.all([
+        refreshLikedSongs(),
+        refreshFollowedArtists(),
+        refreshMyPlaylists(),
+        refreshPublicPlaylists()
+      ]);
       setShowSyncOffer(false);
 
       showToast(
-        `Synced ${uploadedLikes} liked songs and ${uploadedPlaylists} playlists to the cloud!`,
+        `Merged ${uploadedLikes} liked songs, ${uploadedFollows} followed artists, and ${uploadedPlaylists} playlists into your account!`,
         'success'
       );
     } catch (err: any) {
       console.error('[Moodsonix] Cloud sync error:', err);
-      showToast(err?.message || 'Cloud sync failed. Local data kept safe.', 'error');
+      showToast(err?.message || 'Cloud sync failed. Guest data kept safe.', 'error');
     } finally {
       setIsSyncingToCloud(false);
     }
@@ -444,7 +538,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
     const optimisticPlaylist: Playlist = {
       id: tempId,
-      ownerId: authUser?.id || 'guest',
+      ownerId: authUser?.id || GUEST_SCOPE,
       ownerName: profile?.username || authUser?.email?.split('@')[0] || 'Guest Explorer',
       ownerAvatar: profile?.avatar_url || null,
       name: cleanName,
@@ -468,12 +562,12 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const { data, error } = await supabase
         .from('playlists')
         .insert({
-          owner_id: authUser.id,
+          user_id: authUser.id,
           name: cleanName,
           description: description.trim(),
           is_public: isPublic
         })
-        .select('id, owner_id, name, description, is_public, created_at, updated_at')
+        .select('id, user_id, name, description, is_public, created_at, updated_at')
         .single();
 
       if (error) throw error;
@@ -481,7 +575,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const realPlaylist: Playlist = {
         ...optimisticPlaylist,
         id: data.id,
-        ownerId: data.owner_id,
+        ownerId: data.user_id,
         createdAt: data.created_at,
         updatedAt: data.updated_at
       };
@@ -540,7 +634,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         .from('playlists')
         .update(payload)
         .eq('id', playlistId)
-        .eq('owner_id', authUser.id);
+        .eq('user_id', authUser.id);
 
       if (error) throw error;
       showToast('Playlist updated', 'success');
@@ -576,7 +670,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         .from('playlists')
         .update({ is_public: nextPublic, updated_at: now })
         .eq('id', playlistId)
-        .eq('owner_id', authUser.id);
+        .eq('user_id', authUser.id);
 
       if (error) throw error;
       showToast(`Playlist is now ${nextPublic ? 'Public' : 'Private'}`, 'success');
@@ -598,12 +692,17 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
 
     try {
-      await supabase.from('playlist_songs').delete().eq('playlist_id', playlistId);
+      await supabase
+        .from('playlist_songs')
+        .delete()
+        .eq('playlist_id', playlistId)
+        .eq('user_id', authUser.id);
+
       const { error } = await supabase
         .from('playlists')
         .delete()
         .eq('id', playlistId)
-        .eq('owner_id', authUser.id);
+        .eq('user_id', authUser.id);
 
       if (error) throw error;
       showToast('Playlist deleted', 'info');
@@ -660,6 +759,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const { data, error } = await supabase
         .from('playlist_songs')
         .insert({
+          user_id: authUser.id,
           playlist_id: playlistId,
           video_id: song.id,
           title: song.title,
@@ -677,7 +777,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         .from('playlists')
         .update({ updated_at: now })
         .eq('id', playlistId)
-        .eq('owner_id', authUser.id);
+        .eq('user_id', authUser.id);
 
       const realEntry = mapRowToPlaylistSong(data);
       setMyPlaylists((curr) =>
@@ -739,7 +839,8 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         .from('playlist_songs')
         .delete()
         .eq('id', playlistSongId)
-        .eq('playlist_id', playlistId);
+        .eq('playlist_id', playlistId)
+        .eq('user_id', authUser.id);
 
       if (error) throw error;
 
@@ -748,12 +849,13 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           .from('playlists')
           .update({ updated_at: now })
           .eq('id', playlistId)
-          .eq('owner_id', authUser.id),
+          .eq('user_id', authUser.id),
         ...updatedSongs.map((ps) =>
           sb
             .from('playlist_songs')
             .update({ position: ps.position })
             .eq('id', ps.id)
+            .eq('user_id', authUser.id)
         )
       ]);
 
@@ -816,6 +918,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             .update({ position: ps.position })
             .eq('id', ps.id)
             .eq('playlist_id', playlistId)
+            .eq('user_id', authUser.id)
         )
       );
 
@@ -826,7 +929,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         .from('playlists')
         .update({ updated_at: now })
         .eq('id', playlistId)
-        .eq('owner_id', authUser.id);
+        .eq('user_id', authUser.id);
 
       return true;
     } catch (err: any) {
@@ -838,9 +941,9 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
 
   const fetchPlaylistById = useCallback(
     async (playlistId: string): Promise<FetchPlaylistResult> => {
-      // Check local playlists first if guest or local ID
+      // Check guest playlists first if guest or local ID
       if (playlistId.startsWith('local_') || !supabase) {
-        const localMatch = loadLocalPlaylists().find((p) => p.id === playlistId);
+        const localMatch = loadGuestPlaylists().find((p) => p.id === playlistId);
         if (localMatch) {
           return { playlist: localMatch, status: 'found' };
         }
@@ -851,7 +954,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const { data, error } = await supabase
           .from('playlists')
           .select(
-            'id, owner_id, name, description, is_public, created_at, updated_at, playlist_songs(id, playlist_id, video_id, title, artist, thumbnail, duration, position, added_at)'
+            'id, user_id, name, description, is_public, created_at, updated_at, playlist_songs(id, playlist_id, video_id, title, artist, thumbnail, duration, position, added_at)'
           )
           .eq('id', playlistId)
           .maybeSingle();
@@ -869,11 +972,12 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           return { playlist: null, status: 'private' };
         }
 
-        if (!data.is_public && data.owner_id !== authUser?.id) {
+        const ownerId = (data as any).user_id || (data as any).owner_id;
+        if (!data.is_public && ownerId !== authUser?.id) {
           return { playlist: null, status: 'private' };
         }
 
-        const ownerMap = await fetchOwnersMap([data.owner_id]);
+        const ownerMap = await fetchOwnersMap([ownerId]);
         const mapped = mapRowToPlaylist(data, ownerMap);
         return { playlist: mapped, status: 'found' };
       } catch (err: any) {

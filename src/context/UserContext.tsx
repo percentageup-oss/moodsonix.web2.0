@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect, useMemo } from 'react';
 import { UserProfile } from '../types/music';
 import { useAuth } from './AuthContext';
+import { GUEST_SCOPE, readUserString, writeUserString } from '../lib/userStorage';
 
 interface UserContextType {
   user: UserProfile;
@@ -14,9 +15,6 @@ interface UserContextType {
 }
 
 const GUEST_SEARCH_LIMIT = 25;
-const GUEST_SEARCHES_KEY = 'moodsonix_guest_searches';
-const GUEST_ID_KEY = 'moodsonix_guest_id';
-const GUEST_NAME_KEY = 'moodsonix_guest_name';
 
 const UserContext = createContext<UserContextType | undefined>(undefined);
 
@@ -24,26 +22,26 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const { authUser, profile, isGuest, signOut, showAuthModal, setShowAuthModal, updateUsername } = useAuth();
 
   const [guestId] = useState<string>(() => {
-    const existing = localStorage.getItem(GUEST_ID_KEY);
+    const existing = readUserString(GUEST_SCOPE, 'id');
     if (existing) return existing;
     const next = 'guest_' + Math.random().toString(36).substring(2, 9);
-    localStorage.setItem(GUEST_ID_KEY, next);
+    writeUserString(GUEST_SCOPE, 'id', next);
     return next;
   });
 
   const [guestName, setGuestName] = useState<string>(() => {
-    const saved = localStorage.getItem(GUEST_NAME_KEY);
+    const saved = readUserString(GUEST_SCOPE, 'name');
     return saved && saved.trim() ? saved.trim() : 'Guest Explorer';
   });
 
   const [guestSearches, setGuestSearches] = useState<number>(() => {
-    const raw = localStorage.getItem(GUEST_SEARCHES_KEY);
+    const raw = readUserString(GUEST_SCOPE, 'searches');
     const parsed = raw ? parseInt(raw, 10) : 0;
     return Number.isFinite(parsed) ? parsed : 0;
   });
 
   useEffect(() => {
-    localStorage.setItem(GUEST_SEARCHES_KEY, String(guestSearches));
+    writeUserString(GUEST_SCOPE, 'searches', String(guestSearches));
   }, [guestSearches]);
 
   const user: UserProfile = useMemo(() => {
@@ -93,7 +91,7 @@ export const UserProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (authUser && !isGuest) {
       return updateUsername(clean);
     }
-    localStorage.setItem(GUEST_NAME_KEY, clean);
+    writeUserString(GUEST_SCOPE, 'name', clean);
     setGuestName(clean);
     return {};
   };

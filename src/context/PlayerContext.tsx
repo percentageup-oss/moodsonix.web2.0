@@ -1,9 +1,11 @@
 import React, { createContext, useContext, useEffect, useRef, useState, useCallback } from 'react';
 import { Song, PlaybackState, RepeatMode } from '../types/music';
+import { useAuth } from './AuthContext';
 import { useQueue } from './QueueContext';
 import { ambientAudio } from '../services/ambientAudio';
 import { searchMusic } from '../services/musicApi';
 import { QUALITY_STORAGE_KEY, loadSavedQuality, resolveQuality } from '../lib/streamQuality';
+import { readUserJson, writeUserJson } from '../lib/userStorage';
 
 declare global {
   interface Window {
@@ -90,15 +92,14 @@ function isDirectAudioSong(song: Song | null): boolean {
 }
 
 export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { userScope } = useAuth();
   const { queue, history, consumeNextTrack, removeFromQueue, addToHistory, getPreviousTrack } = useQueue();
+  const userScopeRef = useRef<string>(userScope);
+  userScopeRef.current = userScope;
 
-  const [currentSong, setCurrentSong] = useState<Song | null>(() => {
-    try {
-      const saved = localStorage.getItem('moodsonix_last_song');
-      if (saved) return JSON.parse(saved);
-    } catch {}
-    return null;
-  });
+  const [currentSong, setCurrentSong] = useState<Song | null>(() =>
+    readUserJson<Song | null>(userScope, 'last_song', null)
+  );
 
   const [playbackState, setPlaybackState] = useState<PlaybackState>(() =>
     currentSong ? 'paused' : 'unstarted'
@@ -203,8 +204,66 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
   const seekToRef = useRef<(seconds: number, fastSeek?: boolean) => void>(() => {});
   const handleYtStateChangeRef = useRef<(event: any) => void>(() => {});
   const handleYtErrorRef = useRef<(event: any) => void>(() => {});
+  const prevScopeRef = useRef<string>(userScope);
 
   const isPlaying = playbackState === 'playing';
+
+  // Reset active player state and restore per-user last_song immediately when userScope changes
+  useEffect(() => {
+    if (prevScopeRef.current === userScope) return;
+    prevScopeRef.current = userScope;
+
+    clearLoadingTimer();
+    setIsLoading(false);
+    isLoadingRef.current = false;
+    setConnectionError(null);
+    connectionErrorRef.current = null;
+    setPlayerError(null);
+    setIsSessionStopped(false);
+    pendingYtSongRef.current = null;
+
+    if (audioRef.current) {
+      try {
+        audioRef.current.pause();
+        if (audioRef.current.getAttribute('src')) {
+          audioRef.current.removeAttribute('src');
+          audioRef.current.load();
+        }
+      } catch {}
+    }
+
+    if (playerRef.current && isPlayerReady.current) {
+      try {
+        playerRef.current.pauseVideo();
+      } catch {}
+    }
+
+    const nextSong = readUserJson<Song | null>(userScope, 'last_song', null);
+    setCurrentSong(nextSong);
+    currentSongRef.current = nextSong;
+    setCurrentTime(0);
+    currentTimeRef.current = 0;
+    setDuration(nextSong?.duration || 0);
+    durationRef.current = nextSong?.duration || 0;
+    const nextPlaybackState: PlaybackState = nextSong ? 'paused' : 'unstarted';
+    setPlaybackState(nextPlaybackState);
+    playbackStateRef.current = nextPlaybackState;
+
+    if (nextSong) {
+      if (isDirectAudioSong(nextSong) && nextSong.audioUrl) {
+        if (audioRef.current) {
+          audioRef.current.src = nextSong.audioUrl;
+          audioRef.current.load();
+        }
+      } else if (playerRef.current && isPlayerReady.current) {
+        try {
+          playerRef.current.cueVideoById({ videoId: nextSong.id, startSeconds: 0 });
+        } catch {}
+      } else {
+        pendingYtSongRef.current = { song: nextSong, autoplay: false };
+      }
+    }
+  }, [userScope, clearLoadingTimer]);
 
   // Record first user gesture and resume any suspended AudioContext
   useEffect(() => {
@@ -389,9 +448,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setPlaybackState('paused');
     playbackStateRef.current = 'paused';
 
-    try {
-      localStorage.setItem('moodsonix_last_song', JSON.stringify(song));
-    } catch {}
+    writeUserJson(userScopeRef.current, 'last_song', song);
 
     const audio = audioRef.current;
 
@@ -528,9 +585,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setDuration(song.duration || 0);
     durationRef.current = song.duration || 0;
 
-    try {
-      localStorage.setItem('moodsonix_last_song', JSON.stringify(song));
-    } catch {}
+    writeUserJson(userScopeRef.current, 'last_song', song);
     addToHistory(song);
 
     const audio = audioRef.current;
