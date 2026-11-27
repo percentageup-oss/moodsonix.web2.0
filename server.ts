@@ -4,6 +4,7 @@ import { Innertube, UniversalCache, Log, Parser } from 'youtubei.js';
 import { GoogleGenAI } from '@google/genai';
 import path from 'path';
 import type { Song, LyricsData, LyricLine, PlaylistInfo } from './src/types/music.ts';
+import { PUBLIC_APP_URL } from './src/lib/appConfig.js';
 
 // Silence YouTube.js decipher warnings and unmapped parser view errors (ListView, ListItemView, etc.)
 try {
@@ -1040,6 +1041,206 @@ app.get('/api/artist-image', async (req: Request, res: Response) => {
       found: false
     });
   }
+});
+
+function escapeHtmlForShare(value: string): string {
+  return String(value ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function sanitizeShareDisplayName(rawName: unknown): string {
+  if (typeof rawName !== 'string') return '';
+  return rawName
+    .replace(/[\u0000-\u001F\u007F]/g, '')
+    .replace(/<[^>]*>/g, '')
+    .replace(/[<>]/g, '')
+    .trim()
+    .slice(0, 30);
+}
+
+function buildShareHtmlPage(params: {
+  title: string;
+  description: string;
+  imageUrl: string;
+  shareUrl: string;
+  redirectUrl: string;
+}): string {
+  const safeTitle = escapeHtmlForShare(params.title);
+  const safeDescription = escapeHtmlForShare(params.description);
+  const safeImageUrl = escapeHtmlForShare(params.imageUrl);
+  const safeShareUrl = escapeHtmlForShare(params.shareUrl);
+  const safeRedirectUrl = escapeHtmlForShare(params.redirectUrl);
+  const jsRedirectTarget = JSON.stringify(params.redirectUrl).replace(/</g, '\\u003c');
+
+  return `<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>${safeTitle} · Moodsonix</title>
+    <meta name="description" content="${safeDescription}" />
+    <meta property="og:title" content="${safeTitle}" />
+    <meta property="og:description" content="${safeDescription}" />
+    <meta property="og:image" content="${safeImageUrl}" />
+    <meta property="og:url" content="${safeShareUrl}" />
+    <meta property="og:site_name" content="Moodsonix" />
+    <meta property="og:type" content="music.song" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="${safeTitle}" />
+    <meta name="twitter:description" content="${safeDescription}" />
+    <meta name="twitter:image" content="${safeImageUrl}" />
+    <meta name="theme-color" content="#0A0A0F" />
+    <script>
+      window.location.replace(${jsRedirectTarget});
+    </script>
+    <noscript>
+      <meta http-equiv="refresh" content="0;url=${safeRedirectUrl}" />
+    </noscript>
+  </head>
+  <body style="margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#0A0A0F;color:#F5F5F7;font-family:system-ui,-apple-system,sans-serif;">
+    <div style="text-align:center;padding:24px;">
+      <p style="margin:0 0 12px;font-size:15px;color:#A0A0AA;">Opening <strong style="color:#F5F5F7;">${safeTitle}</strong> on Moodsonix...</p>
+      <a href="${safeRedirectUrl}" style="color:#C8F542;font-size:14px;text-decoration:underline;">Continue to Moodsonix</a>
+    </div>
+  </body>
+</html>`;
+}
+
+app.get(['/api/share', '/s/:id'], async (req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  const rawId = req.params.id ?? (Array.isArray(req.query.id) ? req.query.id[0] : req.query.id);
+  const shareId = String(rawId || '').trim();
+
+  const origin = PUBLIC_APP_URL;
+
+  if (!shareId || !/^[A-Za-z0-9_-]{1,32}$/.test(shareId)) {
+    return res.status(404).send(
+      buildShareHtmlPage({
+        title: 'Moodsonix',
+        description: 'Shared on Moodsonix',
+        imageUrl: `${origin}/pwa-512x512.png`,
+        shareUrl: origin,
+        redirectUrl: `${origin}/`
+      })
+    );
+  }
+
+  const supabaseUrl = (process.env.SUPABASE_URL || process.env.VITE_SUPABASE_URL || '')
+    .trim()
+    .replace(/\/rest\/v1\/?$/i, '')
+    .replace(/\/+$/, '');
+  const supabaseKey = (process.env.SUPABASE_ANON_KEY || process.env.VITE_SUPABASE_ANON_KEY || '').trim();
+
+  let shareRow: { id: string; video_id: string; display_name: string | null } | null = null;
+  if (supabaseUrl && supabaseKey) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3500);
+      const sbRes = await fetch(
+        `${supabaseUrl}/rest/v1/shares?id=eq.${encodeURIComponent(shareId)}&select=id,video_id,display_name&limit=1`,
+        {
+          headers: {
+            apikey: supabaseKey,
+            Authorization: `Bearer ${supabaseKey}`,
+            Accept: 'application/json'
+          },
+          signal: controller.signal
+        }
+      );
+      clearTimeout(timer);
+      if (sbRes.ok) {
+        const rows = await sbRes.json();
+        if (Array.isArray(rows) && rows[0]?.video_id) {
+          shareRow = rows[0];
+        }
+      }
+    } catch {
+      // Fall through to 404
+    }
+  }
+
+  if (!shareRow?.video_id) {
+    return res.status(404).send(
+      buildShareHtmlPage({
+        title: 'Moodsonix',
+        description: 'Shared on Moodsonix',
+        imageUrl: `${origin}/pwa-512x512.png`,
+        shareUrl: `${origin}/s/${encodeURIComponent(shareId)}`,
+        redirectUrl: `${origin}/`
+      })
+    );
+  }
+
+  const videoId = String(shareRow.video_id).trim();
+  const displayName = sanitizeShareDisplayName(shareRow.display_name);
+
+  let title = '';
+  let artist = '';
+  try {
+    const yt = await withTimeout(getInnertube(), 3500);
+    const info = await withTimeout(yt.getInfo(videoId), 3500);
+    const basic = info?.basic_info;
+    if (basic?.title) title = String(basic.title).trim();
+    if (basic?.author) {
+      const cleaned = String(basic.author).replace(/\s*-\s*Topic$/i, '').trim();
+      if (cleaned) artist = cleaned;
+    }
+  } catch {
+    // Fallback to YouTube oEmbed
+  }
+
+  if (!title || !artist) {
+    try {
+      const controller = new AbortController();
+      const timer = setTimeout(() => controller.abort(), 3000);
+      const oembedRes = await fetch(
+        `https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${videoId}`)}&format=json`,
+        { signal: controller.signal }
+      );
+      clearTimeout(timer);
+      if (oembedRes.ok) {
+        const oembed = await oembedRes.json();
+        if (!title && oembed?.title) title = String(oembed.title).trim();
+        if (!artist && oembed?.author_name) {
+          const cleaned = String(oembed.author_name).replace(/\s*-\s*Topic$/i, '').trim();
+          if (cleaned) artist = cleaned;
+        }
+      }
+    } catch {
+      // Fallback below
+    }
+  }
+
+  const maxresUrl = `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/maxresdefault.jpg`;
+  const hqUrl = `https://i.ytimg.com/vi/${encodeURIComponent(videoId)}/hqdefault.jpg`;
+  let imageUrl = hqUrl;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1500);
+    const headRes = await fetch(maxresUrl, { method: 'HEAD', signal: controller.signal });
+    clearTimeout(timer);
+    if (headRes.ok) imageUrl = maxresUrl;
+  } catch {
+    // Use hqdefault
+  }
+
+  const finalTitle = title || 'Moodsonix Track';
+  const finalArtist = artist || 'YouTube Music';
+  const sharedSuffix = displayName ? `Shared by ${displayName}` : 'Shared on Moodsonix';
+
+  return res.status(200).send(
+    buildShareHtmlPage({
+      title: finalTitle,
+      description: `${finalArtist} · ${sharedSuffix}`,
+      imageUrl,
+      shareUrl: `${origin}/s/${encodeURIComponent(shareId)}`,
+      redirectUrl: `${origin}/?song=${encodeURIComponent(videoId)}`
+    })
+  );
 });
 
 // Ensure unknown /api/* requests always return JSON instead of SPA index.html

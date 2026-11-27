@@ -7,6 +7,7 @@ import { useToast } from '../context/ToastContext';
 import { Playlist, PlaylistSong } from '../types/playlist';
 import { Song } from '../types/music';
 import { formatTime, cn } from '../lib/utils';
+import { PUBLIC_APP_URL } from '../lib/appConfig';
 import { ArtistLinks } from '../components/music/ArtistLinks';
 import {
   Play,
@@ -121,7 +122,7 @@ export const PlaylistPage: React.FC<PlaylistPageProps> = ({
 
   const handleShare = async () => {
     if (!playlist) return;
-    const url = `${window.location.origin}/playlist/${playlist.id}`;
+    const url = `${PUBLIC_APP_URL}/playlist/${playlist.id}`;
     try {
       await navigator.clipboard.writeText(url);
       showToast('Share link copied to clipboard', 'success');

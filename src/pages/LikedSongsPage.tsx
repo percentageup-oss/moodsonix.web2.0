@@ -8,6 +8,7 @@ import { Song } from '../types/music';
 import { FollowedArtist } from '../types/artist';
 import { SongRow } from '../components/music/SongRow';
 import { CreatePlaylistModal } from '../components/music/CreatePlaylistModal';
+import { PUBLIC_APP_URL } from '../lib/appConfig';
 import {
   fetchArtistImage,
   getCachedArtistImage,
@@ -185,7 +186,7 @@ export const LikedSongsPage: React.FC<LikedSongsPageProps> = ({
 
   const handleSharePlaylist = async (e: React.MouseEvent, playlistId: string) => {
     e.stopPropagation();
-    const url = `${window.location.origin}/playlist/${playlistId}`;
+    const url = `${PUBLIC_APP_URL}/playlist/${playlistId}`;
     try {
       await navigator.clipboard.writeText(url);
       showToast('Playlist link copied to clipboard', 'success');

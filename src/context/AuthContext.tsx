@@ -60,8 +60,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const [showAuthModal, setShowAuthModal] = useState<boolean>(() => {
     if (typeof window === 'undefined') return false;
-    // Never block shared playlist URLs with an auth gate on first load
+    // Never block shared playlist or shared song URLs with an auth gate on first load
     if (window.location.pathname.startsWith('/playlist/')) return false;
+    if (new URLSearchParams(window.location.search).has('song')) return false;
     // Check both namespaced and legacy dismissed key on initial render
     const dismissed =
       readUserString(GUEST_SCOPE, 'dismissed') === 'true' ||

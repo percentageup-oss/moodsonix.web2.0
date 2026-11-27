@@ -58,7 +58,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
-        navigateFallbackDenylist: [/^\/api\//, /^\/auth\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/s\//],
         runtimeCaching: [
           // Never cache Supabase REST, Auth, Storage, Realtime, or Edge Function requests
           {
@@ -71,9 +71,9 @@ export default defineConfig({
               request.headers.has('authorization') || request.headers.has('apikey'),
             handler: 'NetworkOnly'
           },
-          // Never cache backend API routes (search, mood AI, song/playlist endpoints)
+          // Never cache backend API routes (search, mood AI, song/playlist endpoints) or share links
           {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
+            urlPattern: ({ url }) => url.pathname.startsWith('/api/') || url.pathname.startsWith('/s/'),
             handler: 'NetworkOnly'
           },
           {

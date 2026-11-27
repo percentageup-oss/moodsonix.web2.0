@@ -4,6 +4,7 @@ import { usePlayer } from '../context/PlayerContext';
 import { useQueue } from '../context/QueueContext';
 import { useToast } from '../context/ToastContext';
 import { Playlist } from '../types/playlist';
+import { PUBLIC_APP_URL } from '../lib/appConfig';
 import {
   Globe,
   Search,
@@ -63,7 +64,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onOpenPlaylist }) => {
 
   const handleSharePlaylist = async (e: React.MouseEvent, playlist: Playlist) => {
     e.stopPropagation();
-    const url = `${window.location.origin}/playlist/${playlist.id}`;
+    const url = `${PUBLIC_APP_URL}/playlist/${playlist.id}`;
     try {
       await navigator.clipboard.writeText(url);
       showToast('Playlist link copied to clipboard', 'success');
