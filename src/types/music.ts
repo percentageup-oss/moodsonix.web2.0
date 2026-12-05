@@ -10,6 +10,7 @@ export interface Song {
   url: string;
   audioUrl?: string; // Direct stream URL for native <audio> playback
   isPlayable: boolean;
+  queueUid?: string;
 }
 
 export interface LyricLine {

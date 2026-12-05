@@ -27,7 +27,7 @@ import {
 import { LyricsPanel } from './LyricsPanel';
 import { QualityMenu } from './QualityMenu';
 import { MiniVisualizer } from './MiniVisualizer';
-import { SongRow } from './SongRow';
+import { SortableQueueList } from './SortableQueueList';
 import { ArtistLinks } from './ArtistLinks';
 
 interface NowPlayingModalProps {
@@ -64,6 +64,7 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
     toggleMute,
     cycleRepeatMode,
     toggleShuffle,
+    playSong,
     nextTrack,
     previousTrack,
     isVideoOpen,
@@ -78,7 +79,7 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
     nowPlayingSheetControlsRef
   } = usePlayer();
 
-  const { queue, toggleLike, isLiked } = useQueue();
+  const { queue, removeFromQueue, reorderQueue, toggleLike, isLiked } = useQueue();
   const { setAddToPlaylistTarget } = usePlaylists();
   const [activeTab, setActiveTab] = useState<'track' | 'lyrics' | 'queue'>('track');
   const [showQualityMenu, setShowQualityMenu] = useState(false);
@@ -90,6 +91,7 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wasRecentlyDraggingRef = useRef<boolean>(false);
+  const isQueueReorderingRef = useRef<boolean>(false);
   const prevIsOpenRef = useRef<boolean>(isOpen);
 
   const gestureRef = useRef<{
@@ -381,14 +383,18 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
+      if (isQueueReorderingRef.current) {
+        gestureRef.current.eligible = false;
+        return;
+      }
       if (!e.isPrimary) return;
       if (e.pointerType === 'mouse' && e.button !== 0) return;
 
       const target = e.target as HTMLElement | null;
       if (!target) return;
 
-      // Never start swipe-down on interactive controls (seek bar, volume slider, buttons, links)
-      if (target.closest('button, a, input, select, textarea, [role="slider"], [data-no-drag]')) {
+      // Never start swipe-down on interactive controls (seek bar, volume slider, buttons, links, sortable queue items)
+      if (target.closest('button, a, input, select, textarea, [role="slider"], [data-no-drag], [data-dnd-handle]')) {
         gestureRef.current.eligible = false;
         return;
       }
@@ -461,6 +467,11 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       const g = gestureRef.current;
+      if (isQueueReorderingRef.current) {
+        g.eligible = false;
+        g.active = false;
+        return;
+      }
       if (!g.eligible || g.pointerId !== e.pointerId) return;
 
       const dx = e.clientX - g.startX;
@@ -992,9 +1003,22 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
                     <p className="text-xs mt-1">Search songs or explore mood playlists to add tracks</p>
                   </div>
                 ) : (
-                  queue.map((song, idx) => (
-                    <SongRow key={`${song.id}-${idx}`} song={song} index={idx} />
-                  ))
+                  <SortableQueueList
+                    queue={queue}
+                    onPlayFromQueue={(song, idx) => {
+                      playSong(song);
+                      removeFromQueue(idx);
+                    }}
+                    onReorder={reorderQueue}
+                    onRemove={removeFromQueue}
+                    onDragStateChange={(reordering) => {
+                      isQueueReorderingRef.current = reordering;
+                      if (reordering) {
+                        gestureRef.current.eligible = false;
+                        gestureRef.current.active = false;
+                      }
+                    }}
+                  />
                 )}
               </div>
             </div>

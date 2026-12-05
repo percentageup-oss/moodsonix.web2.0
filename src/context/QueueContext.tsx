@@ -41,10 +41,29 @@ interface ScopedQueueState {
   followedArtists: FollowedArtist[];
 }
 
+let queueUidCounter = 0;
+
+function createQueueUid(): string {
+  queueUidCounter += 1;
+  return `q_${Date.now().toString(36)}_${queueUidCounter}_${Math.random().toString(36).slice(2, 7)}`;
+}
+
+function normalizeQueueItems(items: Song[]): Song[] {
+  const seen = new Set<string>();
+  return items.map((song) => {
+    let uid = song.queueUid;
+    if (!uid || seen.has(uid)) {
+      uid = createQueueUid();
+    }
+    seen.add(uid);
+    return song.queueUid === uid ? song : { ...song, queueUid: uid };
+  });
+}
+
 function loadScopedState(scope: string): ScopedQueueState {
   return {
     scope,
-    queue: readUserJson<Song[]>(scope, 'queue', []),
+    queue: normalizeQueueItems(readUserJson<Song[]>(scope, 'queue', [])),
     history: readUserJson<Song[]>(scope, 'history', []),
     likedSongs: readUserJson<Song[]>(scope, 'liked_songs', []),
     followedArtists: readUserJson<FollowedArtist[]>(scope, 'followed_artists', [])
@@ -287,7 +306,7 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     // keeping only this user's own scoped queue (if any) while refetching cloud library
     setState({
       scope: userScope,
-      queue: readUserJson<Song[]>(userScope, 'queue', []),
+      queue: normalizeQueueItems(readUserJson<Song[]>(userScope, 'queue', [])),
       history: readUserJson<Song[]>(userScope, 'history', []),
       likedSongs: [],
       followedArtists: []
@@ -304,7 +323,10 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setState((prev) => ({
       ...prev,
       scope: userScope,
-      queue: [...(prev.scope === userScope ? prev.queue : []), song]
+      queue: [
+        ...(prev.scope === userScope ? prev.queue : []),
+        { ...song, queueUid: createQueueUid() }
+      ]
     }));
   };
 
@@ -312,7 +334,10 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     setState((prev) => ({
       ...prev,
       scope: userScope,
-      queue: [song, ...(prev.scope === userScope ? prev.queue : [])]
+      queue: [
+        { ...song, queueUid: createQueueUid() },
+        ...(prev.scope === userScope ? prev.queue : [])
+      ]
     }));
   };
 
@@ -327,8 +352,18 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const reorderQueue = (fromIndex: number, toIndex: number) => {
     setState((prev) => {
       const base = prev.scope === userScope ? prev.queue : [];
+      if (
+        fromIndex === toIndex ||
+        fromIndex < 0 ||
+        toIndex < 0 ||
+        fromIndex >= base.length ||
+        toIndex >= base.length
+      ) {
+        return prev;
+      }
       const next = [...base];
       const [moved] = next.splice(fromIndex, 1);
+      if (!moved) return prev;
       next.splice(toIndex, 0, moved);
       return { ...prev, scope: userScope, queue: next };
     });
@@ -339,7 +374,7 @@ export const QueueProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   };
 
   const setQueueList = (songs: Song[]) => {
-    setState((prev) => ({ ...prev, scope: userScope, queue: songs }));
+    setState((prev) => ({ ...prev, scope: userScope, queue: normalizeQueueItems(songs) }));
   };
 
   const toggleLike = async (song: Song) => {

@@ -2,21 +2,18 @@ import React from 'react';
 import { useQueue } from '../context/QueueContext';
 import { usePlayer } from '../context/PlayerContext';
 import { Song } from '../types/music';
-import { formatTime, cn } from '../lib/utils';
+import { formatTime } from '../lib/utils';
 import {
   ListMusic,
   Trash2,
   Play,
-  ArrowUp,
-  ArrowDown,
-  X,
   History,
-  Music2,
   Disc
 } from 'lucide-react';
 import { MiniVisualizer } from '../components/music/MiniVisualizer';
 import { SongRow } from '../components/music/SongRow';
 import { ArtistLinks } from '../components/music/ArtistLinks';
+import { SortableQueueList } from '../components/music/SortableQueueList';
 
 interface QueuePageProps {
   onShareSong: (song: Song) => void;
@@ -120,74 +117,15 @@ export const QueuePage: React.FC<QueuePageProps> = ({ onShareSong, onNavigate })
             </button>
           </div>
         ) : (
-          <div className="space-y-1">
-            {queue.map((song, idx) => (
-              <div
-                key={`${song.id}-${idx}`}
-                className="group flex items-center justify-between p-2.5 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-secondary)] border border-[var(--border-color)] transition-all"
-              >
-                <div
-                  onClick={() => {
-                    playSong(song);
-                    removeFromQueue(idx);
-                  }}
-                  className="flex items-center gap-3 min-w-0 flex-1 cursor-pointer"
-                >
-                  <span className="w-6 text-center font-mono text-xs text-[var(--text-muted)] shrink-0">
-                    {idx + 1}
-                  </span>
-                  <img
-                    src={song.thumbnail}
-                    alt={song.title}
-                    className="w-10 h-10 rounded-lg object-cover shrink-0"
-                  />
-                  <div className="min-w-0 flex-1">
-                    <p className="font-medium text-xs truncate text-[var(--text-primary)] group-hover:text-[var(--accent)]">
-                      {song.title}
-                    </p>
-                    <p className="text-[11px] text-[var(--text-secondary)] truncate">
-                      <ArtistLinks artist={song.artist} className="truncate block" />
-                    </p>
-                  </div>
-                </div>
-
-                {/* Queue Controls: Move up/down, remove */}
-                <div className="flex items-center gap-1 shrink-0 ml-2">
-                  <span className="text-[11px] font-mono text-[var(--text-muted)] mr-2 hidden sm:inline">
-                    {formatTime(song.duration)}
-                  </span>
-
-                  {idx > 0 && (
-                    <button
-                      onClick={() => reorderQueue(idx, idx - 1)}
-                      title="Move up"
-                      className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-[var(--surface-elevated)] transition-colors"
-                    >
-                      <ArrowUp className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-
-                  {idx < queue.length - 1 && (
-                    <button
-                      onClick={() => reorderQueue(idx, idx + 1)}
-                      title="Move down"
-                      className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-white hover:bg-[var(--surface-elevated)] transition-colors"
-                    >
-                      <ArrowDown className="w-3.5 h-3.5" />
-                    </button>
-                  )}
-
-                  <button
-                    onClick={() => removeFromQueue(idx)}
-                    title="Remove from queue"
-                    className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-400 hover:bg-[var(--surface-elevated)] transition-colors"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+          <SortableQueueList
+            queue={queue}
+            onPlayFromQueue={(song, idx) => {
+              playSong(song);
+              removeFromQueue(idx);
+            }}
+            onReorder={reorderQueue}
+            onRemove={removeFromQueue}
+          />
         )}
       </section>
 
