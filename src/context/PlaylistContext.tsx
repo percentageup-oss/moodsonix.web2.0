@@ -232,9 +232,9 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const { data, error } = await supabase
         .from('playlists')
         .select(
-          'id, user_id, name, description, is_public, created_at, updated_at, playlist_songs(id, playlist_id, video_id, title, artist, thumbnail, duration, position, added_at)'
+          'id, owner_id, name, description, is_public, created_at, updated_at, playlist_songs(id, playlist_id, video_id, title, artist, thumbnail, duration, position, added_at)'
         )
-        .eq('user_id', requestUserId)
+        .eq('owner_id', requestUserId)
         .order('updated_at', { ascending: false });
 
       if (error) throw error;
@@ -276,7 +276,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const { data, error } = await supabase
         .from('playlists')
         .select(
-          'id, user_id, name, description, is_public, created_at, updated_at, playlist_songs(id, playlist_id, video_id, title, artist, thumbnail, duration, position, added_at)'
+          'id, owner_id, name, description, is_public, created_at, updated_at, playlist_songs(id, playlist_id, video_id, title, artist, thumbnail, duration, position, added_at)'
         )
         .eq('is_public', true)
         .order('updated_at', { ascending: false })
@@ -285,7 +285,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       if (error) throw error;
 
       const rows = data || [];
-      const ownerIds = rows.map((r: any) => r.user_id || r.owner_id);
+      const ownerIds = rows.map((r: any) => r.owner_id || r.user_id);
       const ownerMap = await fetchOwnersMap(ownerIds);
 
       const mapped = rows.map((row: any) => mapRowToPlaylist(row, ownerMap));
@@ -431,7 +431,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const { data: existingCloudPlaylists } = await supabase
           .from('playlists')
           .select('id, name, playlist_songs(video_id, position)')
-          .eq('user_id', authUser.id);
+          .eq('owner_id', authUser.id);
 
         const cloudByName = new Map<string, any>();
         for (const cp of existingCloudPlaylists || []) {
@@ -457,7 +457,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             const { data: createdPl, error: createErr } = await supabase
               .from('playlists')
               .insert({
-                user_id: authUser.id,
+                owner_id: authUser.id,
                 name: lp.name.trim(),
                 description: lp.description || '',
                 is_public: Boolean(lp.isPublic)
@@ -478,7 +478,6 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             if (!vid || existingVideoIds.has(vid) || seenLocal.has(vid)) continue;
             seenLocal.add(vid);
             songsToInsert.push({
-              user_id: authUser.id,
               playlist_id: targetPlaylistId,
               video_id: vid,
               title: ps.song?.title || 'Unknown Title',
@@ -562,12 +561,12 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const { data, error } = await supabase
         .from('playlists')
         .insert({
-          user_id: authUser.id,
+          owner_id: authUser.id,
           name: cleanName,
           description: description.trim(),
           is_public: isPublic
         })
-        .select('id, user_id, name, description, is_public, created_at, updated_at')
+        .select('id, owner_id, name, description, is_public, created_at, updated_at')
         .single();
 
       if (error) throw error;
@@ -575,7 +574,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const realPlaylist: Playlist = {
         ...optimisticPlaylist,
         id: data.id,
-        ownerId: data.user_id,
+        ownerId: data.owner_id,
         createdAt: data.created_at,
         updatedAt: data.updated_at
       };
@@ -634,7 +633,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         .from('playlists')
         .update(payload)
         .eq('id', playlistId)
-        .eq('user_id', authUser.id);
+        .eq('owner_id', authUser.id);
 
       if (error) throw error;
       showToast('Playlist updated', 'success');
@@ -670,7 +669,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         .from('playlists')
         .update({ is_public: nextPublic, updated_at: now })
         .eq('id', playlistId)
-        .eq('user_id', authUser.id);
+        .eq('owner_id', authUser.id);
 
       if (error) throw error;
       showToast(`Playlist is now ${nextPublic ? 'Public' : 'Private'}`, 'success');
@@ -695,14 +694,13 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       await supabase
         .from('playlist_songs')
         .delete()
-        .eq('playlist_id', playlistId)
-        .eq('user_id', authUser.id);
+        .eq('playlist_id', playlistId);
 
       const { error } = await supabase
         .from('playlists')
         .delete()
         .eq('id', playlistId)
-        .eq('user_id', authUser.id);
+        .eq('owner_id', authUser.id);
 
       if (error) throw error;
       showToast('Playlist deleted', 'info');
@@ -759,7 +757,6 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       const { data, error } = await supabase
         .from('playlist_songs')
         .insert({
-          user_id: authUser.id,
           playlist_id: playlistId,
           video_id: song.id,
           title: song.title,
@@ -777,7 +774,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         .from('playlists')
         .update({ updated_at: now })
         .eq('id', playlistId)
-        .eq('user_id', authUser.id);
+        .eq('owner_id', authUser.id);
 
       const realEntry = mapRowToPlaylistSong(data);
       setMyPlaylists((curr) =>
@@ -839,8 +836,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         .from('playlist_songs')
         .delete()
         .eq('id', playlistSongId)
-        .eq('playlist_id', playlistId)
-        .eq('user_id', authUser.id);
+        .eq('playlist_id', playlistId);
 
       if (error) throw error;
 
@@ -849,13 +845,13 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           .from('playlists')
           .update({ updated_at: now })
           .eq('id', playlistId)
-          .eq('user_id', authUser.id),
+          .eq('owner_id', authUser.id),
         ...updatedSongs.map((ps) =>
           sb
             .from('playlist_songs')
             .update({ position: ps.position })
             .eq('id', ps.id)
-            .eq('user_id', authUser.id)
+            .eq('playlist_id', playlistId)
         )
       ]);
 
@@ -918,7 +914,6 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
             .update({ position: ps.position })
             .eq('id', ps.id)
             .eq('playlist_id', playlistId)
-            .eq('user_id', authUser.id)
         )
       );
 
@@ -929,7 +924,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         .from('playlists')
         .update({ updated_at: now })
         .eq('id', playlistId)
-        .eq('user_id', authUser.id);
+        .eq('owner_id', authUser.id);
 
       return true;
     } catch (err: any) {
@@ -954,7 +949,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         const { data, error } = await supabase
           .from('playlists')
           .select(
-            'id, user_id, name, description, is_public, created_at, updated_at, playlist_songs(id, playlist_id, video_id, title, artist, thumbnail, duration, position, added_at)'
+            'id, owner_id, name, description, is_public, created_at, updated_at, playlist_songs(id, playlist_id, video_id, title, artist, thumbnail, duration, position, added_at)'
           )
           .eq('id', playlistId)
           .maybeSingle();
@@ -972,7 +967,7 @@ export const PlaylistProvider: React.FC<{ children: React.ReactNode }> = ({ chil
           return { playlist: null, status: 'private' };
         }
 
-        const ownerId = (data as any).user_id || (data as any).owner_id;
+        const ownerId = (data as any).owner_id || (data as any).user_id;
         if (!data.is_public && ownerId !== authUser?.id) {
           return { playlist: null, status: 'private' };
         }

@@ -45,7 +45,8 @@ export const SongCard: React.FC<SongCardProps> = ({ song }) => {
         <img
           src={song.thumbnail}
           alt={song.title}
-          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+          draggable={false}
+          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105 select-none"
           loading="lazy"
           onError={(e) => {
             (e.target as HTMLElement).style.display = 'none';

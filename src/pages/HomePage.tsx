@@ -7,6 +7,7 @@ import { Song } from '../types/music';
 import { fetchUserFeed, getCachedUserFeed } from '../services/feedService';
 import { SongCard } from '../components/music/SongCard';
 import { SongRow } from '../components/music/SongRow';
+import { SectionCarousel } from '../components/music/SectionCarousel';
 import {
   Search,
   Sparkles,
@@ -222,41 +223,47 @@ export const HomePage: React.FC<HomePageProps> = ({
       </section>
 
       {/* MADE FOR YOU / DISCOVERY */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
+      <SectionCarousel
+        ariaLabel="Made for you"
+        itemCount={isLoadingFeatured ? 6 : featuredTracks.length}
+        title={
           <div className="flex items-center gap-2">
             <Compass className="w-4 h-4 text-[var(--accent)]" />
             <h2 className="text-sm font-mono uppercase tracking-wider font-semibold text-[var(--text-primary)]">
               // MADE FOR YOU
             </h2>
           </div>
+        }
+        action={
           <button
             onClick={() => onNavigate('search', 'recommended trending songs')}
-            className="text-xs text-[var(--accent)] hover:underline flex items-center gap-1 font-medium"
+            className="text-xs text-[var(--accent)] hover:underline flex items-center gap-1 font-medium cursor-pointer"
           >
             <span>Explore more</span>
             <ArrowRight className="w-3.5 h-3.5" />
           </button>
-        </div>
-
-        {isLoadingFeatured ? (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {Array.from({ length: 5 }).map((_, i) => (
-              <div key={i} className="p-3 rounded-2xl bg-[var(--surface)] border border-[var(--border-color)] animate-pulse">
+        }
+      >
+        {isLoadingFeatured
+          ? Array.from({ length: 6 }).map((_, i) => (
+              <div
+                key={i}
+                className="w-[200px] shrink-0 snap-start p-3 rounded-2xl bg-[var(--surface)] border border-[var(--border-color)] animate-pulse"
+              >
                 <div className="aspect-square w-full rounded-xl bg-[var(--surface-secondary)] mb-3" />
                 <div className="h-4 bg-[var(--surface-secondary)] rounded w-3/4 mb-1.5" />
                 <div className="h-3 bg-[var(--surface-secondary)] rounded w-1/2" />
               </div>
+            ))
+          : featuredTracks.map((song) => (
+              <div
+                key={song.id}
+                className="w-[200px] shrink-0 snap-start [&>*]:w-full [&>*]:h-full"
+              >
+                <SongCard song={song} onShare={onShareSong} />
+              </div>
             ))}
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {featuredTracks.map((song) => (
-              <SongCard key={song.id} song={song} onShare={onShareSong} />
-            ))}
-          </div>
-        )}
-      </section>
+      </SectionCarousel>
 
       {/* RECENTLY PLAYED */}
       {history.length > 0 && (
@@ -286,29 +293,36 @@ export const HomePage: React.FC<HomePageProps> = ({
 
       {/* YOUR FAVORITES (if any) */}
       {likedSongs.length > 0 && (
-        <section className="space-y-3">
-          <div className="flex items-center justify-between">
+        <SectionCarousel
+          ariaLabel="Your favorites"
+          itemCount={likedSongs.length}
+          title={
             <div className="flex items-center gap-2">
               <Heart className="w-4 h-4 text-red-500 fill-current" />
               <h2 className="text-sm font-mono uppercase tracking-wider font-semibold text-[var(--text-primary)]">
                 // YOUR FAVORITES ({likedSongs.length})
               </h2>
             </div>
+          }
+          action={
             <button
               onClick={() => onNavigate('liked')}
-              className="text-xs text-[var(--accent)] hover:underline flex items-center gap-1 font-medium"
+              className="text-xs text-[var(--accent)] hover:underline flex items-center gap-1 font-medium cursor-pointer"
             >
               <span>View all</span>
               <ArrowRight className="w-3.5 h-3.5" />
             </button>
-          </div>
-
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
-            {likedSongs.slice(0, 5).map((song) => (
-              <SongCard key={song.id} song={song} onShare={onShareSong} />
-            ))}
-          </div>
-        </section>
+          }
+        >
+          {likedSongs.map((song) => (
+            <div
+              key={song.id}
+              className="w-[200px] shrink-0 snap-start [&>*]:w-full [&>*]:h-full"
+            >
+              <SongCard song={song} onShare={onShareSong} />
+            </div>
+          ))}
+        </SectionCarousel>
       )}
     </div>
   );
