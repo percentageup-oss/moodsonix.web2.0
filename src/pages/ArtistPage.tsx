@@ -359,7 +359,7 @@ export const ArtistPage: React.FC<ArtistPageProps> = ({
             <button
               onClick={() => handlePlayAll(false)}
               disabled={isProcessingPlay || profile.allSongs.length === 0}
-              className="flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--accent)] text-black font-semibold text-xs sm:text-sm hover:bg-[var(--accent-hover)] transition-all shadow-lg glow-accent-sm hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer"
+              className="flex items-center gap-2 px-6 py-3 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs sm:text-sm hover:bg-[var(--accent-hover)] transition-all shadow-lg glow-accent-sm hover:scale-105 active:scale-95 disabled:opacity-50 cursor-pointer"
             >
               {isProcessingPlay ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
@@ -547,7 +547,7 @@ export const ArtistPage: React.FC<ArtistPageProps> = ({
                           </div>
                         )}
                         <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                          <div className="w-10 h-10 rounded-full bg-[var(--accent)] flex items-center justify-center text-black shadow-lg">
+                          <div className="w-10 h-10 rounded-full bg-[var(--accent)] flex items-center justify-center text-[var(--on-accent)] shadow-lg">
                             <Play className="w-5 h-5 fill-current ml-0.5" />
                           </div>
                         </div>
@@ -608,7 +608,7 @@ export const ArtistPage: React.FC<ArtistPageProps> = ({
                           </div>
                         )}
                         <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                          <div className="w-10 h-10 rounded-full bg-[var(--accent)] flex items-center justify-center text-black shadow-lg">
+                          <div className="w-10 h-10 rounded-full bg-[var(--accent)] flex items-center justify-center text-[var(--on-accent)] shadow-lg">
                             <Play className="w-5 h-5 fill-current ml-0.5" />
                           </div>
                         </div>
@@ -661,7 +661,7 @@ export const ArtistPage: React.FC<ArtistPageProps> = ({
                         {formatTime(vid.duration)}
                       </div>
                       <div className="absolute inset-0 bg-black/30 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                        <div className="w-10 h-10 rounded-full bg-[var(--accent)] flex items-center justify-center text-black shadow-lg">
+                        <div className="w-10 h-10 rounded-full bg-[var(--accent)] flex items-center justify-center text-[var(--on-accent)] shadow-lg">
                           <Play className="w-5 h-5 fill-current ml-0.5" />
                         </div>
                       </div>

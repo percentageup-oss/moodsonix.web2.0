@@ -82,7 +82,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onOpenPlaylist }) => {
             <Globe className="w-4 h-4" />
             <span>Community Discovery</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-[var(--text-primary)] mt-1">
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)] mt-1">
             Explore Public Playlists
           </h1>
           <p className="text-xs sm:text-sm text-[var(--text-secondary)] mt-1">
@@ -93,7 +93,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onOpenPlaylist }) => {
         <button
           onClick={refreshPublicPlaylists}
           disabled={publicPlaylistsLoading}
-          className="self-start md:self-auto px-3.5 py-2 rounded-xl bg-[var(--surface-elevated)] hover:bg-[var(--surface-secondary)] border border-[var(--border-color)] text-xs font-medium text-[var(--text-primary)] flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
+          className="self-start md:self-auto px-4 py-2 rounded-full bg-[var(--surface)] hover:bg-[var(--surface-secondary)] border border-[var(--border-color)] text-xs font-medium text-[var(--text-primary)] flex items-center gap-2 transition-colors disabled:opacity-50 cursor-pointer"
         >
           <RefreshCw className={`w-3.5 h-3.5 ${publicPlaylistsLoading ? 'animate-spin text-[var(--accent)]' : ''}`} />
           <span>Refresh</span>
@@ -102,13 +102,13 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onOpenPlaylist }) => {
 
       {/* Search Bar */}
       <div className="relative max-w-xl">
-        <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
+        <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-[var(--text-muted)]" />
         <input
           type="text"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search public playlists by name, mood, or creator..."
-          className="w-full pl-10 pr-10 py-3 rounded-2xl bg-[var(--surface-secondary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] transition-colors"
+          className="w-full pl-11 pr-10 py-3 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] transition-colors"
         />
         {searchQuery && (
           <button
@@ -149,7 +149,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onOpenPlaylist }) => {
           </div>
           <button
             onClick={refreshPublicPlaylists}
-            className="px-4 py-2 rounded-xl bg-[var(--accent)] text-black text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+            className="px-4 py-2 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
           >
             <RefreshCw className="w-3.5 h-3.5" />
             <span>Try Again</span>
@@ -194,7 +194,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onOpenPlaylist }) => {
                     loading="lazy"
                   />
                 ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-[#161822] to-[#0D0E14] flex items-center justify-center">
+                  <div className="w-full h-full bg-gradient-to-br from-[#131B16] to-[#070A08] flex items-center justify-center">
                     <ListMusic className="w-10 h-10 text-[var(--accent)]/60" />
                   </div>
                 )}
@@ -205,7 +205,7 @@ export const ExplorePage: React.FC<ExplorePageProps> = ({ onOpenPlaylist }) => {
                     onClick={(e) => handlePlayPlaylist(e, playlist)}
                     title="Play playlist"
                     aria-label={`Play ${playlist.name}`}
-                    className="absolute bottom-2.5 right-2.5 w-10 h-10 rounded-full bg-[var(--accent)] text-black flex items-center justify-center shadow-lg opacity-100 sm:opacity-0 sm:translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all hover:scale-105 cursor-pointer"
+                    className="absolute bottom-2.5 right-2.5 w-10 h-10 rounded-full bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center shadow-lg opacity-100 sm:opacity-0 sm:translate-y-2 group-hover:opacity-100 group-hover:translate-y-0 transition-all hover:scale-105 cursor-pointer"
                   >
                     <Play className="w-4 h-4 fill-current ml-0.5" />
                   </button>

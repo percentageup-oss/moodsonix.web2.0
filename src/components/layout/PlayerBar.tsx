@@ -245,17 +245,17 @@ export const PlayerBar: React.FC = () => {
     <>
       {/* Connection Error Banner with Retry button */}
       {connectionError && (
-        <div className="fixed bottom-20 md:bottom-24 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2.5 px-4 py-2 rounded-xl bg-[var(--surface-elevated)] border border-[var(--accent)] text-xs shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 duration-200">
+        <div className="fixed bottom-24 md:bottom-28 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2.5 px-4 py-2 rounded-full bg-[var(--surface-elevated)] border border-[var(--accent)] text-xs shadow-2xl backdrop-blur-md animate-in fade-in slide-in-from-bottom-2 duration-200">
           <AlertCircle className="w-4 h-4 shrink-0 text-[var(--accent)]" />
           <span className="font-medium text-[var(--text-primary)]">{connectionError}</span>
           <button
             onClick={retryCurrentSong}
-            className="px-2.5 py-1 rounded-lg bg-[var(--accent)] text-black font-semibold hover:bg-[var(--accent-hover)] transition-colors active:scale-95 flex items-center gap-1.5 cursor-pointer ml-1"
+            className="px-3 py-1 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold hover:bg-[var(--accent-hover)] transition-colors active:scale-95 flex items-center gap-1.5 cursor-pointer ml-1"
           >
             <RotateCcw className="w-3.5 h-3.5" />
             <span>Retry</span>
           </button>
-          <button onClick={clearConnectionError} className="p-1 ml-1 text-[var(--text-muted)] hover:text-white transition-colors">
+          <button onClick={clearConnectionError} className="p-1 ml-1 text-[var(--text-muted)] hover:text-[var(--text-primary)] transition-colors">
             <X className="w-3.5 h-3.5" />
           </button>
         </div>
@@ -263,7 +263,7 @@ export const PlayerBar: React.FC = () => {
 
       {/* Player Error Banner if video blocked */}
       {playerError && (
-        <div className="fixed bottom-20 md:bottom-24 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/90 text-white text-xs shadow-xl backdrop-blur-md">
+        <div className="fixed bottom-24 md:bottom-28 left-1/2 -translate-x-1/2 z-40 flex items-center gap-2 px-4 py-2 rounded-full bg-red-500/90 text-white text-xs shadow-xl backdrop-blur-md">
           <AlertCircle className="w-4 h-4 shrink-0" />
           <span>{playerError}</span>
           <button onClick={clearPlayerError} className="p-0.5 ml-2 hover:opacity-80">
@@ -272,7 +272,7 @@ export const PlayerBar: React.FC = () => {
         </div>
       )}
 
-      {/* Main Player Bar */}
+      {/* Main Floating Glass Player Bar */}
       <footer
         ref={footerRef}
         onPointerDown={handleBarPointerDown}
@@ -286,7 +286,7 @@ export const PlayerBar: React.FC = () => {
           }
         }}
         style={{ touchAction: 'none' }}
-        className="fixed bottom-[53px] md:bottom-0 left-0 right-0 z-30 bg-[var(--surface-elevated)]/95 backdrop-blur-xl border-t border-[var(--border-color)] px-4 py-2.5 md:py-3 select-none"
+        className="fixed bottom-[70px] left-2.5 right-2.5 md:bottom-3 md:left-[268px] md:right-4 z-30 rounded-[24px] bg-[var(--surface-glass)] backdrop-blur-2xl border border-[var(--border-color)] shadow-2xl px-4 py-2.5 md:py-3 select-none overflow-hidden"
       >
         {/* MOBILE MINI-PLAYER (compact row) */}
         <div
@@ -324,10 +324,10 @@ export const PlayerBar: React.FC = () => {
             <button
               onClick={toggleVideo}
               className={cn(
-                'p-2 rounded-lg transition-colors',
+                'p-2 rounded-full transition-colors',
                 isVideoOpen
-                  ? 'bg-[var(--accent)] text-black font-semibold'
-                  : 'text-[var(--text-muted)] hover:text-white'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)] font-semibold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               )}
               title={isVideoOpen ? 'Hide video' : 'Show video'}
               aria-label="Toggle video preview"
@@ -356,12 +356,12 @@ export const PlayerBar: React.FC = () => {
 
             <button
               onClick={togglePlay}
-              className="w-9 h-9 rounded-full bg-[var(--accent)] text-black flex items-center justify-center shadow-md active:scale-95"
+              className="w-9 h-9 rounded-full bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center shadow-md active:scale-95 glow-accent-sm"
               title={isLoading ? 'Loading...' : isPlaying ? 'Pause' : 'Play'}
               aria-label={isLoading ? 'Loading song' : isPlaying ? 'Pause song' : 'Play song'}
             >
               {isLoading ? (
-                <Loader2 className="w-4 h-4 animate-spin text-black" />
+                <Loader2 className="w-4 h-4 animate-spin text-[var(--on-accent)]" />
               ) : isPlaying ? (
                 <Pause className="w-4 h-4 fill-current" />
               ) : (
@@ -456,12 +456,12 @@ export const PlayerBar: React.FC = () => {
 
               <button
                 onClick={togglePlay}
-                className="w-8 h-8 rounded-full bg-[var(--accent)] text-black flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all glow-accent-sm"
+                className="w-9 h-9 rounded-full bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all glow-accent-sm"
                 title={isLoading ? 'Loading...' : isPlaying ? 'Pause' : 'Play'}
                 aria-label={isLoading ? 'Loading song' : isPlaying ? 'Pause song' : 'Play song'}
               >
                 {isLoading ? (
-                  <Loader2 className="w-4 h-4 animate-spin text-black" />
+                  <Loader2 className="w-4 h-4 animate-spin text-[var(--on-accent)]" />
                 ) : isPlaying ? (
                   <Pause className="w-4 h-4 fill-current" />
                 ) : (
@@ -519,10 +519,10 @@ export const PlayerBar: React.FC = () => {
             <button
               onClick={toggleVideo}
               className={cn(
-                'p-2 rounded-lg transition-colors flex items-center gap-1 text-xs',
+                'px-3 py-1.5 rounded-full transition-colors flex items-center gap-1.5 text-xs',
                 isVideoOpen
-                  ? 'bg-[var(--accent)] text-black font-semibold'
-                  : 'text-[var(--text-muted)] hover:text-white hover:bg-[var(--surface)]'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)] font-semibold'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)] hover:bg-[var(--surface)]'
               )}
               title={isVideoOpen ? 'Close video window' : 'Watch video stream'}
             >

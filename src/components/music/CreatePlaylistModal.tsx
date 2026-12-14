@@ -55,7 +55,7 @@ export const CreatePlaylistModal: React.FC<CreatePlaylistModalProps> = ({
         <div className="flex items-center justify-between pb-3 mb-4 border-b border-[var(--border-color)]">
           <div className="flex items-center gap-2">
             <ListMusic className="w-4 h-4 text-[var(--accent)]" />
-            <h2 className="text-sm font-semibold text-[var(--text-primary)]">
+            <h2 className="font-serif text-base font-semibold text-[var(--text-primary)]">
               Create Playlist
             </h2>
           </div>
@@ -121,14 +121,14 @@ export const CreatePlaylistModal: React.FC<CreatePlaylistModalProps> = ({
               </div>
             </div>
 
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--surface-secondary)] border border-[var(--border-color)] shrink-0">
+            <div className="flex items-center gap-1 p-1 rounded-full bg-[var(--surface-secondary)] border border-[var(--border-color)] shrink-0">
               <button
                 type="button"
                 onClick={() => setIsPublic(false)}
                 className={cn(
-                  'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer',
+                  'px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer',
                   !isPublic
-                    ? 'bg-[var(--accent)] text-black'
+                    ? 'bg-[var(--accent)] text-[var(--on-accent)]'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 )}
               >
@@ -138,9 +138,9 @@ export const CreatePlaylistModal: React.FC<CreatePlaylistModalProps> = ({
                 type="button"
                 onClick={() => setIsPublic(true)}
                 className={cn(
-                  'px-2.5 py-1.5 rounded-lg text-[11px] font-semibold transition-colors cursor-pointer',
+                  'px-3 py-1.5 rounded-full text-[11px] font-semibold transition-colors cursor-pointer',
                   isPublic
-                    ? 'bg-[var(--accent)] text-black'
+                    ? 'bg-[var(--accent)] text-[var(--on-accent)]'
                     : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 )}
               >
@@ -153,14 +153,14 @@ export const CreatePlaylistModal: React.FC<CreatePlaylistModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="flex-1 py-2.5 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-secondary)] border border-[var(--border-color)] text-xs font-medium text-[var(--text-secondary)] transition-colors cursor-pointer"
+              className="flex-1 py-2.5 rounded-full bg-[var(--surface)] hover:bg-[var(--surface-secondary)] border border-[var(--border-color)] text-xs font-medium text-[var(--text-secondary)] transition-colors cursor-pointer"
             >
               Cancel
             </button>
             <button
               type="submit"
               disabled={!name.trim() || submitting}
-              className="flex-1 py-2.5 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-black font-semibold text-xs transition-all shadow-md glow-accent-sm disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
+              className="flex-1 py-2.5 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-xs transition-all shadow-md glow-accent-sm disabled:opacity-50 flex items-center justify-center gap-1.5 cursor-pointer"
             >
               {submitting && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>Create Playlist</span>

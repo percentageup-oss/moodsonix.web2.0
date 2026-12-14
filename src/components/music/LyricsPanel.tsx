@@ -60,7 +60,7 @@ export const LyricsPanel: React.FC<LyricsPanelProps> = ({ currentSong, className
         </p>
         <button
           onClick={retryLyrics}
-          className="px-5 py-2.5 min-h-[44px] rounded-xl bg-[var(--accent)] text-black font-semibold text-xs flex items-center gap-2 hover:bg-[var(--accent-hover)] active:scale-95 transition-all shadow-md cursor-pointer"
+          className="px-5 py-2.5 min-h-[44px] rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs flex items-center gap-2 hover:bg-[var(--accent-hover)] active:scale-95 transition-all shadow-md cursor-pointer"
         >
           <RotateCcw className="w-4 h-4" />
           <span>Retry</span>

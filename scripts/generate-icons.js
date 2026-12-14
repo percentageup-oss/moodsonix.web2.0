@@ -68,50 +68,89 @@ function createPNG(width, height, drawPixel) {
   return Buffer.concat([header, ihdrChunk, idatChunk, iendChunk]);
 }
 
-// Draw Moodsonix brand icon: Dark background (#0A0A0F / #111118) + Lime soundbars (#C8F542)
+function distToSegment(px, py, ax, ay, bx, by) {
+  const vx = bx - ax;
+  const vy = by - ay;
+  const wx = px - ax;
+  const wy = py - ay;
+  const lenSq = vx * vx + vy * vy;
+  const t = lenSq === 0 ? 0 : Math.max(0, Math.min(1, (wx * vx + wy * vy) / lenSq));
+  const cx = ax + t * vx;
+  const cy = ay + t * vy;
+  return Math.hypot(px - cx, py - cy);
+}
+
+// Draw Moodsonix 2.0 brand icon: #070A08/#0E1411 surface + neon green (#3DFF8F -> #9EFF75) M + sound-wave wings
 function brandPixel(x, y, w, h, isMaskable = false) {
   const cx = w / 2;
   const cy = h / 2;
-  const dist = Math.hypot(x - cx, y - cy);
+  const scale = w / 512;
 
-  // Background: dark #0A0A0F (10, 10, 15) to #181824 (24, 24, 36)
-  let r = 10 + Math.floor(14 * (1 - dist / (w * 0.7)));
-  let g = 10 + Math.floor(14 * (1 - dist / (w * 0.7)));
-  let b = 15 + Math.floor(20 * (1 - dist / (w * 0.7)));
-  r = Math.max(10, Math.min(25, r));
-  g = Math.max(10, Math.min(25, g));
-  b = Math.max(15, Math.min(36, b));
+  // Gradient background #0E1411 (14,20,17) -> #070A08 (7,10,8)
+  const diag = Math.max(0, Math.min(1, (x / w + y / h) * 0.5));
+  let bgR = 14 - 7 * diag;
+  let bgG = 20 - 10 * diag;
+  let bgB = 17 - 9 * diag;
 
-  // Scale inner artwork inside 80% safe zone for maskable icons
-  const safeScale = isMaskable ? 0.82 : 1.0;
+  // Subtle green radial glow behind logo mark
+  const distNorm = Math.hypot(x - cx, y - cy) / (w * 0.52);
+  const glowAmt = Math.max(0, 1 - distNorm);
+  bgR += glowAmt * glowAmt * 10;
+  bgG += glowAmt * glowAmt * 32;
+  bgB += glowAmt * glowAmt * 18;
+
+  // Scale inner artwork inside safe zone for maskable icons
+  const safeScale = isMaskable ? 0.78 : 1.0;
   const sx = cx + (x - cx) / safeScale;
   const sy = cy + (y - cy) / safeScale;
-  const sDist = dist / safeScale;
 
-  // Sound bars normalized coordinates:
-  const scale = w / 512;
-  const bars = [
-    { x: 136 * scale, y: 216 * scale, w: 28 * scale, h: 80 * scale },
-    { x: 184 * scale, y: 156 * scale, w: 28 * scale, h: 200 * scale },
-    { x: 232 * scale, y: 116 * scale, w: 28 * scale, h: 280 * scale },
-    { x: 280 * scale, y: 176 * scale, w: 28 * scale, h: 160 * scale },
-    { x: 328 * scale, y: 236 * scale, w: 28 * scale, h: 40 * scale },
+  // Faint outer ring (#3DFF8F at ~14% opacity)
+  const sDist = Math.hypot(sx - cx, sy - cy);
+  const ringDiff = Math.abs(sDist - 196 * scale);
+  if (ringDiff < 2.2 * scale) {
+    const ringAlpha = 0.14 * Math.max(0, 1 - ringDiff / (2.2 * scale));
+    bgR = bgR * (1 - ringAlpha) + 61 * ringAlpha;
+    bgG = bgG * (1 - ringAlpha) + 255 * ringAlpha;
+    bgB = bgB * (1 - ringAlpha) + 143 * ringAlpha;
+  }
+
+  // Signed distance to Moodsonix M + sound-wave wings (normalized to 512x512)
+  const leftWing = distToSegment(sx, sy, 118 * scale, 230 * scale, 118 * scale, 282 * scale) - 14 * scale;
+  const rightWing = distToSegment(sx, sy, 394 * scale, 230 * scale, 394 * scale, 282 * scale) - 14 * scale;
+  const mLeftStem = distToSegment(sx, sy, 182 * scale, 154 * scale, 182 * scale, 368 * scale) - 18 * scale;
+  const mRightStem = distToSegment(sx, sy, 330 * scale, 154 * scale, 330 * scale, 368 * scale) - 18 * scale;
+  const mLeftArm = distToSegment(sx, sy, 182 * scale, 154 * scale, 256 * scale, 228 * scale) - 18 * scale;
+  const mRightArm = distToSegment(sx, sy, 330 * scale, 154 * scale, 256 * scale, 228 * scale) - 18 * scale;
+
+  const sdf = Math.min(leftWing, rightWing, mLeftStem, mRightStem, mLeftArm, mRightArm);
+
+  // Soft outer neon bloom around the M + wings
+  if (sdf > 0 && sdf < 22 * scale) {
+    const bloom = Math.pow(1 - sdf / (22 * scale), 2) * 0.24;
+    bgR = bgR * (1 - bloom) + 61 * bloom;
+    bgG = bgG * (1 - bloom) + 255 * bloom;
+    bgB = bgB * (1 - bloom) + 143 * bloom;
+  }
+
+  // Crisp anti-aliased edge for the logo fill (#3DFF8F bottom-left -> #9EFF75 top-right)
+  const aa = Math.max(0.75, 1.2 * scale);
+  if (sdf < aa) {
+    const coverage = sdf <= -aa ? 1 : Math.max(0, Math.min(1, 0.5 - sdf / (2 * aa)));
+    const gradT = Math.max(0, Math.min(1, (sx / w + (1 - sy / h)) * 0.5));
+    const fgR = 61 + (158 - 61) * gradT;
+    const fgG = 255;
+    const fgB = 143 + (117 - 143) * gradT;
+    bgR = bgR * (1 - coverage) + fgR * coverage;
+    bgG = bgG * (1 - coverage) + fgG * coverage;
+    bgB = bgB * (1 - coverage) + fgB * coverage;
+  }
+
+  return [
+    Math.max(0, Math.min(255, Math.round(bgR))),
+    Math.max(0, Math.min(255, Math.round(bgG))),
+    Math.max(0, Math.min(255, Math.round(bgB))),
+    255
   ];
-
-  for (const bar of bars) {
-    if (sx >= bar.x && sx <= bar.x + bar.w && sy >= bar.y && sy <= bar.y + bar.h) {
-      // Lime accent #C8F542 (200, 245, 66)
-      return [200, 245, 66, 255];
-    }
-  }
-
-  // Rounded outer circle ring
-  const ringR = 190 * scale;
-  if (Math.abs(sDist - ringR) < 2 * scale) {
-    return [32, 32, 42, 255];
-  }
-
-  return [r, g, b, 255];
 }
 
 const publicDir = path.resolve('public');

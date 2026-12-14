@@ -18,7 +18,7 @@ export const ToastContainer: React.FC = () => {
           key={toast.id}
           role="status"
           className={cn(
-            'pointer-events-auto flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl border shadow-2xl backdrop-blur-xl text-xs font-medium animate-in fade-in slide-in-from-bottom-2 duration-200',
+            'pointer-events-auto flex items-center gap-2.5 px-4 py-3 rounded-2xl border shadow-2xl backdrop-blur-xl text-xs font-medium animate-in fade-in slide-in-from-bottom-2 duration-200',
             toast.type === 'error' &&
               'bg-red-950/95 border-red-500/40 text-red-100',
             toast.type === 'success' &&

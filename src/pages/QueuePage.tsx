@@ -32,15 +32,15 @@ export const QueuePage: React.FC<QueuePageProps> = ({ onShareSong, onNavigate })
           <span className="text-xs font-mono uppercase tracking-wider text-[var(--accent)] font-semibold">
             // PLAYBACK QUEUE
           </span>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mt-0.5">
-            Up Next & History
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)] mt-0.5">
+            Up Next &amp; History
           </h1>
         </div>
 
         {queue.length > 0 && (
           <button
             onClick={clearQueue}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-secondary)] hover:bg-red-500/10 text-xs text-[var(--text-muted)] hover:text-red-400 border border-[var(--border-color)] transition-colors"
+            className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[var(--surface)] hover:bg-red-500/10 text-xs text-[var(--text-muted)] hover:text-red-400 border border-[var(--border-color)] transition-colors cursor-pointer"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Clear Queue</span>
@@ -82,7 +82,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ onShareSong, onNavigate })
 
             <button
               onClick={togglePlay}
-              className="w-10 h-10 rounded-full bg-[var(--accent)] text-black flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all shrink-0"
+              className="w-10 h-10 rounded-full bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center shadow-md hover:scale-105 active:scale-95 transition-all shrink-0 glow-accent-sm cursor-pointer"
             >
               {isPlaying ? (
                 <Disc className="w-5 h-5 animate-spin" />
@@ -103,7 +103,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ onShareSong, onNavigate })
         </div>
 
         {queue.length === 0 ? (
-          <div className="p-8 text-center rounded-2xl bg-[var(--surface)] border border-[var(--border-color)] space-y-3">
+          <div className="p-8 text-center rounded-3xl bg-[var(--surface)] border border-[var(--border-color)] space-y-3">
             <ListMusic className="w-10 h-10 mx-auto opacity-30 stroke-[1.5]" />
             <p className="text-sm font-semibold text-[var(--text-secondary)]">Your queue is empty</p>
             <p className="text-xs text-[var(--text-muted)] max-w-sm mx-auto">
@@ -111,7 +111,7 @@ export const QueuePage: React.FC<QueuePageProps> = ({ onShareSong, onNavigate })
             </p>
             <button
               onClick={() => onNavigate('search')}
-              className="px-4 py-2 rounded-xl bg-[var(--accent)] text-black font-semibold text-xs hover:bg-[var(--accent-hover)] transition-colors inline-block"
+              className="px-4 py-2 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs hover:bg-[var(--accent-hover)] transition-colors inline-block cursor-pointer"
             >
               Find Music
             </button>

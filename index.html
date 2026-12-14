@@ -62,24 +62,56 @@
     <meta property="og:description" content="AI-Powered YouTube Music Player PWA with artist profiles, mood-based music discovery, synchronized LRCLIB lyrics, ambient sound mixer, Pomodoro focus timer, and custom themes." />
     <meta property="og:type" content="website" />
     
-    <meta name="theme-color" content="#0A0A0F" />
+    <meta name="theme-color" content="#070A08" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="Moodsonix" />
-    
+
     <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
 
-    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <!-- Restore saved custom accent color immediately before first paint to prevent default flash -->
+    <script>
+      (function() {
+        try {
+          var savedTheme = localStorage.getItem('moodsonix_theme') || 'theme-midnight';
+          if (savedTheme === 'theme-midnight' || savedTheme === 'theme-neon' || savedTheme === 'theme-slate') {
+            document.documentElement.classList.add(savedTheme);
+          }
+          var rawHex = localStorage.getItem('moodsonix_accent_color');
+          if (!rawHex || !/^#?[0-9a-fA-F]{6}$/.test(rawHex.trim())) return;
+          var hex = rawHex.trim().charAt(0) === '#' ? rawHex.trim().toUpperCase() : ('#' + rawHex.trim().toUpperCase());
+          var num = parseInt(hex.slice(1), 16);
+          var r = (num >> 16) & 255, g = (num >> 8) & 255, b = num & 255;
+          var lin = function(c) { var s = c / 255; return s <= 0.03928 ? s / 12.92 : Math.pow((s + 0.055) / 1.055, 2.4); };
+          var lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+          if (savedTheme !== 'theme-slate' && lum < 0.14) {
+            var boost = function(c) { return Math.min(255, Math.round(c + (255 - c) * 0.42)); };
+            r = boost(r); g = boost(g); b = boost(b);
+            lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+            hex = '#' + [r, g, b].map(function(x) { return x.toString(16).padStart(2, '0'); }).join('').toUpperCase();
+          }
+          var onAccent = lum > 0.36 ? '#070A08' : '#FFFFFF';
+          var root = document.documentElement;
+          root.style.setProperty('--accent', hex);
+          root.style.setProperty('--accent-hover', hex);
+          root.style.setProperty('--accent-soft', 'rgba(' + r + ', ' + g + ', ' + b + ', 0.14)');
+          root.style.setProperty('--accent-glow', 'rgba(' + r + ', ' + g + ', ' + b + ', 0.30)');
+          root.style.setProperty('--on-accent', onAccent);
+        } catch (e) {}
+      })();
+    </script>
+
+    <!-- Google Fonts: Fraunces, Plus Jakarta Sans, Inter & JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+    <link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,600;0,9..144,700;1,9..144,500&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
     
     <!-- YouTube IFrame API -->
     <script src="https://www.youtube.com/iframe_api"></script>
   </head>
-  <body class="bg-[#0A0A0F] text-[#F5F5F7] font-sans antialiased overflow-hidden select-none">
+  <body class="bg-[#070A08] text-[#F3F7F4] font-sans antialiased overflow-hidden select-none">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

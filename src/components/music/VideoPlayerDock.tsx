@@ -16,6 +16,7 @@ interface SlotRect {
   left: number;
   width: number;
   height: number;
+  borderRadius: string;
 }
 
 export const VideoPlayerDock: React.FC = () => {
@@ -56,11 +57,13 @@ export const VideoPlayerDock: React.FC = () => {
       if (isVideoMotionActive) return;
       const r = videoSlotElement.getBoundingClientRect();
       if (r.width > 0 && r.height > 0) {
+        const computedRadius = window.getComputedStyle(videoSlotElement).borderRadius || '24px';
         setSlotRect({
           top: r.top,
           left: r.left,
           width: r.width,
-          height: r.height
+          height: r.height,
+          borderRadius: computedRadius
         });
       }
     };
@@ -150,6 +153,7 @@ export const VideoPlayerDock: React.FC = () => {
           left: slotRect.left,
           width: slotRect.width,
           height: slotRect.height,
+          borderRadius: slotRect.borderRadius,
           willChange: isVideoMotionActive ? 'transform' : undefined
         }
       : undefined;
@@ -165,7 +169,7 @@ export const VideoPlayerDock: React.FC = () => {
         !isVisible
           ? 'fixed -left-[9999px] -top-[9999px] w-[1px] h-[1px] opacity-0 pointer-events-none overflow-hidden z-[-1]'
           : isEmbeddedInAlbumArt
-          ? 'fixed rounded-3xl overflow-hidden shadow-2xl bg-black border border-[var(--border-color)] z-[45] group pointer-events-none'
+          ? 'fixed overflow-hidden shadow-2xl bg-black border border-[var(--border-color)] z-[45] group pointer-events-none'
           // When floating and expanded: larger floating video player
           : isExpanded
           ? 'fixed bottom-24 right-4 md:right-8 w-72 h-44 sm:w-80 sm:h-48 md:w-96 md:h-56 rounded-2xl overflow-hidden shadow-2xl border border-[var(--border-color)] bg-black flex flex-col glow-accent-sm z-40'
@@ -255,7 +259,7 @@ export const VideoPlayerDock: React.FC = () => {
           <button
             type="button"
             onClick={toggleVideo}
-            className="pointer-events-auto absolute top-3 right-3 z-20 px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-all bg-[var(--accent)] text-black hover:bg-[var(--accent-hover)] cursor-pointer"
+            className="pointer-events-auto absolute top-3 right-3 z-20 px-3 py-1.5 rounded-full backdrop-blur-md border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-all bg-[var(--accent)] text-[var(--on-accent)] hover:bg-[var(--accent-hover)] cursor-pointer shadow-md"
             title="Switch to photo view"
           >
             <ImageIcon className="w-3.5 h-3.5" />

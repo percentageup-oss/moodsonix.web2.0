@@ -190,22 +190,22 @@ export const SearchPage: React.FC<SearchPageProps> = ({
         <div className="flex items-center justify-between">
           <div>
             <span className="text-xs font-mono uppercase tracking-wider text-[var(--accent)] font-semibold">
-              // SEARCH ENGINE
+              // Search Engine
             </span>
-            <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mt-0.5">
-              Explore YouTube Music & Artists
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)] mt-0.5">
+              Explore YouTube Music &amp; Artists
             </h1>
           </div>
 
           {/* View mode toggle */}
-          <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--surface-secondary)] border border-[var(--border-color)]">
+          <div className="flex items-center gap-1 p-1 rounded-full bg-[var(--surface)] border border-[var(--border-color)]">
             <button
               onClick={() => setViewMode('list')}
               className={cn(
-                'p-1.5 rounded-lg transition-colors',
+                'p-1.5 rounded-full transition-colors cursor-pointer',
                 viewMode === 'list'
-                  ? 'bg-[var(--surface-elevated)] text-[var(--accent)]'
-                  : 'text-[var(--text-muted)] hover:text-white'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               )}
               title="List view"
             >
@@ -214,10 +214,10 @@ export const SearchPage: React.FC<SearchPageProps> = ({
             <button
               onClick={() => setViewMode('grid')}
               className={cn(
-                'p-1.5 rounded-lg transition-colors',
+                'p-1.5 rounded-full transition-colors cursor-pointer',
                 viewMode === 'grid'
-                  ? 'bg-[var(--surface-elevated)] text-[var(--accent)]'
-                  : 'text-[var(--text-muted)] hover:text-white'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)]'
+                  : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
               )}
               title="Grid view"
             >
@@ -262,10 +262,10 @@ export const SearchPage: React.FC<SearchPageProps> = ({
                 if (query.trim()) executeSearch(query, next);
               }}
               className={cn(
-                'flex items-center gap-1.5 px-3.5 py-3 rounded-2xl text-xs font-semibold border transition-all shrink-0',
+                'flex items-center gap-1.5 px-4 py-3 rounded-full text-xs font-semibold border transition-all shrink-0 cursor-pointer',
                 isMoodMode
-                  ? 'bg-[var(--accent)] text-black border-[var(--accent)] shadow-md glow-accent-sm'
-                  : 'bg-[var(--surface-secondary)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-white'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)] border-[var(--accent)] shadow-md glow-accent-sm'
+                  : 'bg-[var(--surface)] text-[var(--text-secondary)] border-[var(--border-color)] hover:text-[var(--text-primary)]'
               )}
             >
               <Sparkles className="w-3.5 h-3.5" />
@@ -275,7 +275,7 @@ export const SearchPage: React.FC<SearchPageProps> = ({
             <button
               type="submit"
               disabled={isLoading || !query.trim()}
-              className="px-6 py-3 rounded-2xl bg-[var(--accent)] text-black font-semibold text-xs hover:bg-[var(--accent-hover)] transition-all shadow-md disabled:opacity-50 flex items-center gap-2 shrink-0"
+              className="px-6 py-3 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs hover:bg-[var(--accent-hover)] transition-all shadow-md disabled:opacity-50 flex items-center gap-2 shrink-0 glow-accent-sm cursor-pointer"
             >
               {isLoading && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
               <span>Search</span>

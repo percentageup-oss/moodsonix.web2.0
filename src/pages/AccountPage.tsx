@@ -19,6 +19,7 @@ import {
   User as UserIcon
 } from 'lucide-react';
 import { PWAInstallButton } from '../components/common/PWAInstallButton';
+import { AppearanceSection } from '../components/settings/AppearanceSection';
 
 import { GUEST_SCOPE, readUserJson } from '../lib/userStorage';
 import { Song } from '../types/music';
@@ -73,10 +74,10 @@ export const AccountPage: React.FC<AccountPageProps> = ({
       {/* Header */}
       <div>
         <span className="text-xs font-mono uppercase tracking-wider text-[var(--accent)] font-semibold">
-          User Profile & Preferences
+          User Profile &amp; Preferences
         </span>
-        <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mt-0.5">
-          Account & Settings
+        <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)] mt-1">
+          Account &amp; Settings
         </h1>
       </div>
 
@@ -110,7 +111,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
                   <button
                     type="submit"
                     disabled={savingName}
-                    className="p-1.5 rounded-lg bg-[var(--accent)] text-black cursor-pointer"
+                    className="p-1.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] cursor-pointer"
                     title="Save username"
                   >
                     {savingName ? (
@@ -166,7 +167,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           {user.isGuest ? (
             <button
               onClick={() => setShowAuthModal(true)}
-              className="px-4 py-2.5 rounded-xl bg-[var(--accent)] text-black font-semibold text-xs hover:bg-[var(--accent-hover)] transition-all shadow-md glow-accent-sm shrink-0 flex items-center justify-center gap-2 cursor-pointer"
+              className="px-4 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs hover:bg-[var(--accent-hover)] transition-all shadow-md glow-accent-sm shrink-0 flex items-center justify-center gap-2 cursor-pointer"
             >
               <LogIn className="w-4 h-4" />
               <span>Sign In</span>
@@ -174,7 +175,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           ) : (
             <button
               onClick={logout}
-              className="px-4 py-2.5 rounded-xl bg-[var(--surface-secondary)] hover:bg-red-500/10 text-xs font-medium text-[var(--text-secondary)] hover:text-red-400 border border-[var(--border-color)] transition-colors shrink-0 flex items-center justify-center gap-2 cursor-pointer"
+              className="px-4 py-2.5 rounded-full bg-[var(--surface-secondary)] hover:bg-red-500/10 text-xs font-medium text-[var(--text-secondary)] hover:text-red-400 border border-[var(--border-color)] transition-colors shrink-0 flex items-center justify-center gap-2 cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
               <span>Log Out</span>
@@ -191,7 +192,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             <button
               onClick={syncLocalDataToCloud}
               disabled={isSyncingToCloud}
-              className="px-3.5 py-2 rounded-xl bg-[var(--accent)] text-black text-xs font-semibold flex items-center justify-center gap-2 shrink-0 cursor-pointer"
+              className="px-4 py-2 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-xs font-semibold flex items-center justify-center gap-2 shrink-0 cursor-pointer"
             >
               {isSyncingToCloud ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />
@@ -226,6 +227,9 @@ export const AccountPage: React.FC<AccountPageProps> = ({
           </div>
         )}
       </div>
+
+      {/* Appearance & Custom Accent Color Picker */}
+      <AppearanceSection />
 
       {/* Listening Statistics */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
@@ -287,7 +291,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             {onNavigate && (
               <button
                 onClick={() => onNavigate('data-usage')}
-                className="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-black font-semibold text-xs hover:bg-[var(--accent-hover)] transition-colors shrink-0 cursor-pointer"
+                className="px-3.5 py-1.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs hover:bg-[var(--accent-hover)] transition-colors shrink-0 cursor-pointer"
               >
                 View Usage
               </button>
@@ -306,7 +310,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             </div>
             <button
               onClick={onOpenTools}
-              className="px-3 py-1.5 rounded-lg bg-[var(--surface-secondary)] text-xs text-[var(--text-primary)] hover:border-[var(--accent)] border border-[var(--border-color)] transition-colors shrink-0 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-full bg-[var(--surface-secondary)] text-xs text-[var(--text-primary)] hover:border-[var(--accent)] border border-[var(--border-color)] transition-colors shrink-0 cursor-pointer"
             >
               Change Theme
             </button>
@@ -324,7 +328,7 @@ export const AccountPage: React.FC<AccountPageProps> = ({
             </div>
             <button
               onClick={onOpenShortcuts}
-              className="px-3 py-1.5 rounded-lg bg-[var(--surface-secondary)] text-xs text-[var(--text-primary)] hover:border-[var(--accent)] border border-[var(--border-color)] transition-colors shrink-0 cursor-pointer"
+              className="px-3.5 py-1.5 rounded-full bg-[var(--surface-secondary)] text-xs text-[var(--text-primary)] hover:border-[var(--accent)] border border-[var(--border-color)] transition-colors shrink-0 cursor-pointer"
             >
               View Keys
             </button>

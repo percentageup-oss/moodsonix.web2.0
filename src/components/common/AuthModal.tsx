@@ -14,6 +14,7 @@ import {
   ArrowRight
 } from 'lucide-react';
 import { cn } from '../../lib/utils';
+import { MoodsonixLogo } from './MoodsonixLogo';
 
 export const AuthModal: React.FC = () => {
   const {
@@ -91,7 +92,7 @@ export const AuthModal: React.FC = () => {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#08080D]/85 backdrop-blur-xl animate-in fade-in duration-200 overflow-y-auto"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-[#070A08]/85 backdrop-blur-xl animate-in fade-in duration-200 overflow-y-auto"
       onClick={continueAsGuest}
     >
       <div
@@ -111,16 +112,10 @@ export const AuthModal: React.FC = () => {
 
         {/* Brand Header */}
         <div className="text-center mb-6">
-          <div className="w-12 h-12 rounded-2xl bg-[#14141F] border border-[var(--accent)]/30 flex items-center justify-center mx-auto mb-3 shadow-lg glow-accent-sm">
-            <svg className="w-6 h-6" viewBox="0 0 512 512">
-              <rect x="136" y="216" width="28" height="80" rx="14" fill="#C8F542" />
-              <rect x="184" y="156" width="28" height="200" rx="14" fill="#C8F542" />
-              <rect x="232" y="116" width="28" height="280" rx="14" fill="#C8F542" />
-              <rect x="280" y="176" width="28" height="160" rx="14" fill="#C8F542" />
-              <rect x="328" y="236" width="28" height="40" rx="14" fill="#C8F542" />
-            </svg>
+          <div className="flex justify-center mb-3">
+            <MoodsonixLogo size="md" showWordmark={false} />
           </div>
-          <h2 className="text-xl font-bold tracking-tight text-[var(--text-primary)]">
+          <h2 className="font-serif text-xl sm:text-2xl font-semibold tracking-tight text-[var(--text-primary)]">
             {isLimitReached
               ? 'Unlock Unlimited Moodsonix'
               : isSignUp
@@ -135,7 +130,7 @@ export const AuthModal: React.FC = () => {
         </div>
 
         {/* Mode Switch Tabs */}
-        <div className="grid grid-cols-2 gap-1 p-1 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] mb-5">
+        <div className="grid grid-cols-2 gap-1 p-1 rounded-full bg-[var(--surface)] border border-[var(--border-color)] mb-5">
           <button
             type="button"
             onClick={() => {
@@ -144,9 +139,9 @@ export const AuthModal: React.FC = () => {
               setConfirmationMsg(null);
             }}
             className={cn(
-              'py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+              'py-2 rounded-full text-xs font-semibold transition-all cursor-pointer',
               !isSignUp
-                ? 'bg-[var(--accent)] text-black shadow-sm'
+                ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-sm'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             )}
           >
@@ -160,9 +155,9 @@ export const AuthModal: React.FC = () => {
               setConfirmationMsg(null);
             }}
             className={cn(
-              'py-2 rounded-lg text-xs font-semibold transition-all cursor-pointer',
+              'py-2 rounded-full text-xs font-semibold transition-all cursor-pointer',
               isSignUp
-                ? 'bg-[var(--accent)] text-black shadow-sm'
+                ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-sm'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             )}
           >
@@ -255,7 +250,7 @@ export const AuthModal: React.FC = () => {
           <button
             type="submit"
             disabled={submitting || googleLoading}
-            className="w-full py-3 rounded-xl bg-[var(--accent)] text-black font-semibold text-xs hover:bg-[var(--accent-hover)] transition-all shadow-md glow-accent-sm disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer mt-1"
+            className="w-full py-3 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs hover:bg-[var(--accent-hover)] transition-all shadow-md glow-accent-sm disabled:opacity-60 flex items-center justify-center gap-2 cursor-pointer mt-1"
           >
             {submitting && <Loader2 className="w-4 h-4 animate-spin" />}
             <span>{isSignUp ? 'Create Account' : 'Sign In'}</span>
@@ -274,7 +269,7 @@ export const AuthModal: React.FC = () => {
           type="button"
           onClick={handleGoogleSignIn}
           disabled={submitting || googleLoading}
-          className="w-full py-2.5 px-4 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-secondary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-2.5 transition-colors disabled:opacity-60 cursor-pointer"
+          className="w-full py-2.5 px-4 rounded-full bg-[var(--surface)] hover:bg-[var(--surface-secondary)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] flex items-center justify-center gap-2.5 transition-colors disabled:opacity-60 cursor-pointer"
         >
           {googleLoading ? (
             <Loader2 className="w-4 h-4 animate-spin text-[var(--accent)]" />

@@ -34,7 +34,7 @@ export const CloudSyncModal: React.FC = () => {
           <CloudUpload className="w-6 h-6" />
         </div>
 
-        <h2 className="text-lg font-bold text-[var(--text-primary)]">
+        <h2 className="font-serif text-xl font-semibold text-[var(--text-primary)]">
           Upload your local library to the cloud?
         </h2>
         <p className="text-xs text-[var(--text-secondary)] mt-1.5 leading-relaxed">
@@ -82,7 +82,7 @@ export const CloudSyncModal: React.FC = () => {
             type="button"
             onClick={dismissSyncOffer}
             disabled={isSyncingToCloud}
-            className="flex-1 py-2.5 px-4 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-secondary)] border border-[var(--border-color)] text-xs font-medium text-[var(--text-secondary)] transition-colors cursor-pointer"
+            className="flex-1 py-2.5 px-4 rounded-full bg-[var(--surface)] hover:bg-[var(--surface-secondary)] border border-[var(--border-color)] text-xs font-medium text-[var(--text-secondary)] transition-colors cursor-pointer"
           >
             Not now
           </button>
@@ -90,7 +90,7 @@ export const CloudSyncModal: React.FC = () => {
             type="button"
             onClick={syncLocalDataToCloud}
             disabled={isSyncingToCloud}
-            className="flex-1 py-2.5 px-4 rounded-xl bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-black font-semibold text-xs flex items-center justify-center gap-2 transition-all shadow-md glow-accent-sm disabled:opacity-60 cursor-pointer"
+            className="flex-1 py-2.5 px-4 rounded-full bg-[var(--accent)] hover:bg-[var(--accent-hover)] text-[var(--on-accent)] font-semibold text-xs flex items-center justify-center gap-2 transition-all shadow-md glow-accent-sm disabled:opacity-60 cursor-pointer"
           >
             {isSyncingToCloud ? (
               <>

@@ -18,6 +18,7 @@ import {
   Activity
 } from 'lucide-react';
 import { PWAInstallButton } from '../common/PWAInstallButton';
+import { MoodsonixLogo } from '../common/MoodsonixLogo';
 
 interface DesktopSidebarProps {
   currentPage: string;
@@ -58,60 +59,55 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       badge: totalLibraryCount > 0 ? totalLibraryCount : undefined
     },
     { id: 'data-usage', label: 'Data Usage', icon: Activity },
-    { id: 'account', label: 'Account', icon: User }
+    { id: 'account', label: 'Settings', icon: User }
   ];
 
   return (
-    <aside className="w-60 h-screen flex flex-col bg-[var(--surface)] border-r border-[var(--border-color)] p-4 select-none shrink-0 z-20">
+    <aside className="w-60 h-[calc(100vh-1.25rem)] m-2.5 rounded-[28px] flex flex-col bg-[var(--surface-glass)] backdrop-blur-2xl border border-[var(--border-color)] shadow-2xl p-4 select-none shrink-0 z-20">
       {/* Brand Header */}
-      <div
+      <button
+        type="button"
         onClick={() => onNavigate('home')}
-        className="flex items-center gap-2.5 px-2 py-3 mb-4 cursor-pointer group"
+        className="flex items-center px-1.5 py-2 mb-4 cursor-pointer text-left group"
       >
-        <div className="w-9 h-9 rounded-xl bg-[#14141F] border border-white/10 flex items-center justify-center shrink-0 group-hover:border-[var(--accent)]/40 transition-colors shadow-sm">
-          <svg className="w-5 h-5" viewBox="0 0 512 512">
-            <rect x="136" y="216" width="28" height="80" rx="14" fill="#C8F542" />
-            <rect x="184" y="156" width="28" height="200" rx="14" fill="#C8F542" />
-            <rect x="232" y="116" width="28" height="280" rx="14" fill="#C8F542" />
-            <rect x="280" y="176" width="28" height="160" rx="14" fill="#C8F542" />
-            <rect x="328" y="236" width="28" height="40" rx="14" fill="#C8F542" />
-          </svg>
-        </div>
-        <div>
-          <h1 className="font-bold text-base tracking-tight text-[var(--text-primary)] flex items-center gap-1.5">
-            Moodsonix
-            <span className="text-[9px] font-mono px-1.5 py-0.2 rounded bg-[var(--accent)] text-black font-semibold">
-              2.0
-            </span>
-          </h1>
-          <p className="text-[10px] font-mono text-[var(--text-muted)] tracking-wider">
-            AI MUSIC STREAM
-          </p>
-        </div>
-      </div>
+        <MoodsonixLogo
+          size="md"
+          showWordmark
+          showVersion
+          subtitle="AI Music Stream"
+        />
+      </button>
 
-      {/* Main Navigation */}
-      <nav className="space-y-1 mb-6">
+      {/* Pill Navigation */}
+      <nav className="space-y-1.5 mb-6">
         {navItems.map((item) => {
           const Icon = item.icon;
           const isActive = currentPage === item.id;
           return (
             <button
               key={item.id}
+              type="button"
               onClick={() => onNavigate(item.id)}
               className={cn(
-                'w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-xs font-medium transition-all cursor-pointer',
+                'w-full flex items-center justify-between px-3.5 py-2.5 rounded-full text-xs font-medium transition-all duration-200 cursor-pointer',
                 isActive
-                  ? 'bg-[var(--surface-elevated)] text-[var(--accent)] font-semibold shadow-sm'
+                  ? 'bg-[var(--accent)] text-[var(--on-accent)] font-semibold glow-accent-sm'
                   : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)]'
               )}
             >
               <div className="flex items-center gap-3">
-                <Icon className={cn('w-4 h-4', isActive && 'text-[var(--accent)]')} />
+                <Icon className="w-4 h-4" />
                 <span>{item.label}</span>
               </div>
               {item.badge !== undefined && (
-                <span className="px-1.5 py-0.5 rounded-md bg-[var(--surface-secondary)] font-mono text-[10px] text-[var(--text-muted)] tabular-nums">
+                <span
+                  className={cn(
+                    'px-2 py-0.5 rounded-full font-mono text-[10px] tabular-nums',
+                    isActive
+                      ? 'bg-black/15 text-[var(--on-accent)] font-semibold'
+                      : 'bg-[var(--surface-secondary)] text-[var(--text-muted)]'
+                  )}
+                >
                   {item.badge}
                 </span>
               )}
@@ -122,32 +118,32 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
 
       {/* Productivity & Tools Section */}
       <div className="pt-3 border-t border-[var(--border-color)] space-y-1 mb-auto">
-        <span className="px-3 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] block mb-2">
+        <span className="px-3.5 text-[10px] font-mono uppercase tracking-wider text-[var(--text-muted)] block mb-2">
           Utilities
         </span>
 
-        {/* Tools Drawer Button */}
         <button
+          type="button"
           onClick={onOpenTools}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"
+          className="w-full flex items-center gap-3 px-3.5 py-2 rounded-full text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"
         >
           <Sliders className="w-4 h-4 text-[var(--accent)]" />
-          <span>Focus & Ambient</span>
+          <span>Focus &amp; Ambient</span>
         </button>
 
-        {/* Import Playlist Button */}
         <button
+          type="button"
           onClick={onOpenPlaylistImporter}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"
+          className="w-full flex items-center gap-3 px-3.5 py-2 rounded-full text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"
         >
-          <FolderInput className="w-4 h-4 text-emerald-400" />
+          <FolderInput className="w-4 h-4 text-[var(--accent)] opacity-85" />
           <span>Import Playlist</span>
         </button>
 
-        {/* Keyboard Shortcuts Hint */}
         <button
+          type="button"
           onClick={onOpenShortcuts}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"
+          className="w-full flex items-center gap-3 px-3.5 py-2 rounded-full text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)] transition-colors cursor-pointer"
         >
           <Keyboard className="w-4 h-4 text-[var(--text-muted)]" />
           <span>Shortcuts</span>
@@ -158,13 +154,12 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       <div className="pt-3 border-t border-[var(--border-color)] space-y-3">
         <PWAInstallButton />
 
-        {/* User Card */}
-        <div className="p-2.5 rounded-2xl bg-[var(--surface-secondary)] border border-[var(--border-color)] flex items-center justify-between">
+        <div className="p-2.5 rounded-2xl bg-[var(--surface-secondary)]/85 border border-[var(--border-color)] flex items-center justify-between">
           <div
             onClick={() => onNavigate('account')}
             className="min-w-0 flex items-center gap-2.5 cursor-pointer flex-1"
           >
-            <div className="w-7 h-7 rounded-lg bg-[var(--surface-elevated)] border border-[var(--border-color)] flex items-center justify-center text-xs font-semibold text-[var(--accent)] shrink-0 overflow-hidden">
+            <div className="w-8 h-8 rounded-full bg-[var(--surface-elevated)] border border-[var(--border-color)] flex items-center justify-center text-xs font-semibold text-[var(--accent)] shrink-0 overflow-hidden">
               {user.avatarUrl ? (
                 <img
                   src={user.avatarUrl}
@@ -187,17 +182,19 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
 
           {user.isGuest ? (
             <button
+              type="button"
               onClick={() => setShowAuthModal(true)}
               title="Sign in"
-              className="p-1.5 rounded-lg text-[var(--accent)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
+              className="p-1.5 rounded-full text-[var(--accent)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
             >
               <LogIn className="w-4 h-4" />
             </button>
           ) : (
             <button
+              type="button"
               onClick={logout}
               title="Sign out"
-              className="p-1.5 rounded-lg text-[var(--text-muted)] hover:text-red-400 hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
+              className="p-1.5 rounded-full text-[var(--text-muted)] hover:text-red-400 hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
             >
               <LogOut className="w-4 h-4" />
             </button>

@@ -16,6 +16,7 @@ import { AddToPlaylistModal } from '../music/AddToPlaylistModal';
 import { ToastContainer } from '../common/ToastContainer';
 import { OfflineBanner } from '../common/OfflineBanner';
 import { WelcomeSplash } from '../common/WelcomeSplash';
+import { MoodsonixLogo } from '../common/MoodsonixLogo';
 import { Song } from '../../types/music';
 import { safeJsonResponse } from '../../services/musicApi';
 
@@ -315,37 +316,43 @@ export const AppShell: React.FC = () => {
 
         {/* Main Content Area */}
         <div className="flex-1 flex flex-col h-full overflow-hidden relative">
-          {/* Mobile Top Bar */}
-          <header className="md:hidden flex items-center justify-between px-4 py-2.5 bg-[var(--surface)]/90 backdrop-blur-md border-b border-[var(--border-color)] shrink-0 z-20">
-            <div
+          {/* Soft Blurred Accent Radial Glow behind Hero/Main Area */}
+          <div
+            className="absolute -top-28 left-1/2 -translate-x-1/2 w-[680px] h-[340px] rounded-full blur-3xl opacity-25 pointer-events-none z-0"
+            style={{
+              background: 'radial-gradient(circle, var(--accent-glow) 0%, transparent 72%)'
+            }}
+          />
+
+          {/* Floating Mobile Glass Top Bar */}
+          <header className="md:hidden mx-2.5 mt-2 rounded-[22px] flex items-center justify-between px-3.5 py-2 bg-[var(--surface-glass)] backdrop-blur-2xl border border-[var(--border-color)] shadow-lg shrink-0 z-20">
+            <button
+              type="button"
               onClick={() => handleNavigate('home')}
-              className="flex items-center gap-2 cursor-pointer"
+              className="flex items-center cursor-pointer text-left"
             >
-              <div className="w-7 h-7 rounded-lg bg-[#14141F] border border-white/10 flex items-center justify-center">
-                <span className="w-2.5 h-2.5 rounded-full bg-[var(--accent)]" />
-              </div>
-              <h1 className="font-bold text-sm tracking-tight text-[var(--text-primary)]">
-                Moodsonix
-              </h1>
-            </div>
+              <MoodsonixLogo size="sm" showWordmark />
+            </button>
 
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => handleNavigate('queue')}
                 aria-label="Open queue"
                 className={cn(
-                  'p-2 rounded-xl border text-xs transition-colors cursor-pointer',
+                  'p-2 rounded-full border text-xs transition-colors cursor-pointer',
                   currentPage === 'queue'
-                    ? 'bg-[var(--accent)] text-black border-[var(--accent)]'
-                    : 'bg-[var(--surface-elevated)] border-[var(--border-color)] text-[var(--text-primary)]'
+                    ? 'bg-[var(--accent)] text-[var(--on-accent)] border-[var(--accent)] glow-accent-sm'
+                    : 'bg-[var(--surface-secondary)] border-[var(--border-color)] text-[var(--text-primary)]'
                 )}
               >
                 <ListMusic className="w-4 h-4" />
               </button>
 
               <button
+                type="button"
                 onClick={() => setIsToolsOpen(true)}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] cursor-pointer"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[var(--surface-secondary)] border border-[var(--border-color)] text-xs font-medium text-[var(--text-primary)] cursor-pointer"
               >
                 <Sliders className="w-3.5 h-3.5 text-[var(--accent)]" />
                 <span>Tools</span>
@@ -356,8 +363,8 @@ export const AppShell: React.FC = () => {
           {/* Scrollable Page Body */}
           <main
             className={cn(
-              'flex-1 overflow-y-auto px-4 md:px-8 pt-4 md:pt-6 pb-28 md:pb-24',
-              currentSong && 'pb-36 md:pb-28'
+              'relative z-10 flex-1 overflow-y-auto px-4 md:px-8 pt-4 md:pt-6 pb-28 md:pb-24',
+              currentSong && 'pb-40 md:pb-28'
             )}
           >
             {currentPage === 'home' && (
@@ -433,7 +440,7 @@ export const AppShell: React.FC = () => {
           <button
             onClick={() => setIsToolsOpen(true)}
             title="Productivity Tools (Focus Timer & Ambient Mixer)"
-            className="hidden md:flex fixed bottom-24 right-6 z-20 items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--surface-elevated)]/90 backdrop-blur-md border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)] hover:scale-105 transition-all shadow-xl glow-accent-sm cursor-pointer"
+            className="hidden md:flex fixed bottom-24 right-6 z-20 items-center gap-2 px-4 py-2.5 rounded-full bg-[var(--surface-glass)] backdrop-blur-xl border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)] hover:scale-105 transition-all shadow-xl glow-accent-sm cursor-pointer"
           >
             <Sliders className="w-4 h-4 text-[var(--accent)]" />
             <span>Tools</span>

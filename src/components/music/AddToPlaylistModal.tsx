@@ -77,7 +77,7 @@ export const AddToPlaylistModal: React.FC = () => {
         <div className="flex items-center justify-between pb-3 mb-4 border-b border-[var(--border-color)] shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <ListMusic className="w-4 h-4 text-[var(--accent)] shrink-0" />
-            <h2 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+            <h2 className="font-serif text-base font-semibold text-[var(--text-primary)] truncate">
               Add to Playlist
             </h2>
           </div>
@@ -112,7 +112,7 @@ export const AddToPlaylistModal: React.FC = () => {
           <button
             type="button"
             onClick={() => setShowCreateForm(true)}
-            className="w-full flex items-center gap-2.5 p-3 rounded-xl bg-[var(--accent)]/10 hover:bg-[var(--accent)]/15 border border-[var(--accent)]/30 text-xs font-semibold text-[var(--accent)] transition-colors mb-3 shrink-0 cursor-pointer"
+            className="w-full flex items-center justify-center gap-2 p-3 rounded-full bg-[var(--accent-soft)] hover:bg-[var(--accent)]/20 border border-[var(--accent)]/30 text-xs font-semibold text-[var(--accent)] transition-colors mb-3 shrink-0 cursor-pointer"
           >
             <Plus className="w-4 h-4" />
             <span>Create new playlist</span>
@@ -133,14 +133,14 @@ export const AddToPlaylistModal: React.FC = () => {
               className="w-full px-3 py-2 rounded-xl bg-[var(--surface-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)]"
             />
             <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1 p-0.5 rounded-lg bg-[var(--surface-secondary)] border border-[var(--border-color)]">
+              <div className="flex items-center gap-1 p-0.5 rounded-full bg-[var(--surface-secondary)] border border-[var(--border-color)]">
                 <button
                   type="button"
                   onClick={() => setNewIsPublic(false)}
                   className={cn(
-                    'flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer',
+                    'flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer',
                     !newIsPublic
-                      ? 'bg-[var(--accent)] text-black font-semibold'
+                      ? 'bg-[var(--accent)] text-[var(--on-accent)] font-semibold'
                       : 'text-[var(--text-muted)]'
                   )}
                 >
@@ -151,9 +151,9 @@ export const AddToPlaylistModal: React.FC = () => {
                   type="button"
                   onClick={() => setNewIsPublic(true)}
                   className={cn(
-                    'flex items-center gap-1 px-2 py-1 rounded-md text-[11px] font-medium cursor-pointer',
+                    'flex items-center gap-1 px-2.5 py-1 rounded-full text-[11px] font-medium cursor-pointer',
                     newIsPublic
-                      ? 'bg-[var(--accent)] text-black font-semibold'
+                      ? 'bg-[var(--accent)] text-[var(--on-accent)] font-semibold'
                       : 'text-[var(--text-muted)]'
                   )}
                 >
@@ -166,14 +166,14 @@ export const AddToPlaylistModal: React.FC = () => {
                 <button
                   type="button"
                   onClick={() => setShowCreateForm(false)}
-                  className="px-2.5 py-1.5 rounded-lg text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
+                  className="px-3 py-1.5 rounded-full text-[11px] text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={!newName.trim() || creating}
-                  className="px-3 py-1.5 rounded-lg bg-[var(--accent)] text-black text-[11px] font-semibold hover:bg-[var(--accent-hover)] disabled:opacity-50 flex items-center gap-1 cursor-pointer"
+                  className="px-3.5 py-1.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-[11px] font-semibold hover:bg-[var(--accent-hover)] disabled:opacity-50 flex items-center gap-1 cursor-pointer"
                 >
                   {creating && <Loader2 className="w-3 h-3 animate-spin" />}
                   <span>Create & Add</span>

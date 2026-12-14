@@ -1,34 +1,26 @@
-import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { usePlayer } from '../../context/PlayerContext';
 import { useQueue } from '../../context/QueueContext';
 import { usePlaylists } from '../../context/PlaylistContext';
+import { usePlayerStyle } from '../../context/PlayerStyleContext';
+import { useSleepTimer } from '../../context/SleepTimerContext';
+import { useToast } from '../../context/ToastContext';
+import { downloadTrackAudio } from '../../lib/downloadTrack';
 import { formatTime, cn } from '../../lib/utils';
-import {
-  ChevronDown,
-  Play,
-  Pause,
-  SkipBack,
-  SkipForward,
-  Repeat,
-  Repeat1,
-  Shuffle,
-  Volume2,
-  VolumeX,
-  Heart,
-  Share2,
-  ListMusic,
-  FileText,
-  Sliders,
-  Tv,
-  Image as ImageIcon,
-  Loader2,
-  FolderPlus
-} from 'lucide-react';
-import { LyricsPanel } from './LyricsPanel';
-import { QualityMenu } from './QualityMenu';
-import { MiniVisualizer } from './MiniVisualizer';
-import { SortableQueueList } from './SortableQueueList';
-import { ArtistLinks } from './ArtistLinks';
+import { ChevronDown, Share2, Sparkles } from 'lucide-react';
+import { PLAYER_STYLES, PlayerStyleProps } from './player-styles/types';
+import { PlayerStyleSwitcher } from './player-styles/PlayerStyleSwitcher';
+import { PlayerQueueDrawer } from './player-styles/PlayerQueueDrawer';
+import { SleepTimerMenu } from './player-styles/SleepTimerMenu';
+import { FlagshipStyle } from './player-styles/FlagshipStyle';
+import { ClassicStyle } from './player-styles/ClassicStyle';
+import { VinylStyle } from './player-styles/VinylStyle';
+import { PosterStyle } from './player-styles/PosterStyle';
+import { TimelineStyle } from './player-styles/TimelineStyle';
+import { LyricsStyle } from './player-styles/LyricsStyle';
+import { VideoStyle } from './player-styles/VideoStyle';
+import { BedsideStyle } from './player-styles/BedsideStyle';
+import { IpodStyle } from './player-styles/IpodStyle';
 
 interface NowPlayingModalProps {
   isOpen: boolean;
@@ -68,6 +60,7 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
     nextTrack,
     previousTrack,
     isVideoOpen,
+    setIsVideoOpen,
     toggleVideo,
     setVideoSlotElement,
     setIsVideoMotionActive,
@@ -81,12 +74,18 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
 
   const { queue, removeFromQueue, reorderQueue, toggleLike, isLiked } = useQueue();
   const { setAddToPlaylistTarget } = usePlaylists();
+  const { playerStyle, setPlayerStyle, isStylePickerOpen, setIsStylePickerOpen } = usePlayerStyle();
+  const { mode: sleepMode, remainingSeconds, isActive: isSleepTimerActive } = useSleepTimer();
+  const { showToast } = useToast();
+
   const [activeTab, setActiveTab] = useState<'track' | 'lyrics' | 'queue'>('track');
-  const [showQualityMenu, setShowQualityMenu] = useState(false);
+  const [isQueueDrawerOpen, setIsQueueDrawerOpen] = useState(false);
+  const [isSleepTimerOpen, setIsSleepTimerOpen] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
   const [isOpeningAnim, setIsOpeningAnim] = useState(false);
 
-  const albumArtRef = useRef<HTMLDivElement | null>(null);
+  const slotElementRef = useRef<HTMLElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
   const sheetRef = useRef<HTMLDivElement | null>(null);
   const animTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -120,16 +119,26 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
     samples: []
   });
 
-  const isTrackTabVisible = isOpen && !isOpeningAnim && Boolean(currentSong) && activeTab === 'track';
+  const handleSetVideoSlotElement = useCallback(
+    (el: HTMLElement | null) => {
+      slotElementRef.current = el;
+      if (isOpen && !isOpeningAnim && el) {
+        setVideoSlotElement(el);
+      } else {
+        setVideoSlotElement(null);
+      }
+    },
+    [isOpen, isOpeningAnim, setVideoSlotElement]
+  );
 
   useEffect(() => {
-    if (isTrackTabVisible && albumArtRef.current) {
-      setVideoSlotElement(albumArtRef.current);
+    if (isOpen && !isOpeningAnim && slotElementRef.current) {
+      setVideoSlotElement(slotElementRef.current);
       return () => setVideoSlotElement(null);
     }
     setVideoSlotElement(null);
     return undefined;
-  }, [isTrackTabVisible, setVideoSlotElement]);
+  }, [isOpen, isOpeningAnim, setVideoSlotElement]);
 
   const clearAnimTimer = useCallback(() => {
     if (animTimerRef.current) {
@@ -144,7 +153,7 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
     const viewportH = Math.max(window.innerHeight || 800, 1);
     const clampedY = Math.max(0, dragY);
     const progress = Math.min(1, clampedY / viewportH);
-    const scale = 1 - progress * 0.05; // Scales down smoothly to 0.95 at full drag
+    const scale = 1 - progress * 0.05;
 
     if (sheet) {
       sheet.style.transition = 'none';
@@ -158,6 +167,10 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
 
   const requestAnimatedClose = useCallback(() => {
     clearAnimTimer();
+    setIsStylePickerOpen(false);
+    setIsQueueDrawerOpen(false);
+    setIsSleepTimerOpen(false);
+
     const viewportH = Math.max(window.innerHeight || 800, 1);
     const sheet = sheetRef.current;
     const backdrop = backdropRef.current;
@@ -182,15 +195,19 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
       setIsVideoMotionActive(false);
       onClose();
     }, CLOSE_ANIM_MS);
-  }, [clearAnimTimer, onClose, setIsVideoMotionActive]);
+  }, [clearAnimTimer, onClose, setIsStylePickerOpen, setIsVideoMotionActive]);
 
-  // Close on Escape key (desktop-friendly shortcut)
+  // Close on Escape key (sub-modals first, then sheet)
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        if (showQualityMenu) {
-          setShowQualityMenu(false);
+        if (isStylePickerOpen) {
+          setIsStylePickerOpen(false);
+        } else if (isQueueDrawerOpen) {
+          setIsQueueDrawerOpen(false);
+        } else if (isSleepTimerOpen) {
+          setIsSleepTimerOpen(false);
         } else {
           requestAnimatedClose();
         }
@@ -198,7 +215,14 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, showQualityMenu, requestAnimatedClose]);
+  }, [
+    isOpen,
+    isStylePickerOpen,
+    isQueueDrawerOpen,
+    isSleepTimerOpen,
+    setIsStylePickerOpen,
+    requestAnimatedClose
+  ]);
 
   // Register live swipe-up controls so PlayerBar can drive the sheet at 60fps
   useEffect(() => {
@@ -208,7 +232,7 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
         const offsetY = Math.max(0, viewportH - Math.max(0, dragUpPx));
         applyDragVisuals(offsetY);
       },
-      finishDrag: (shouldOpen: boolean, _dragUpPx: number) => {
+      finishDrag: (shouldOpen: boolean) => {
         clearAnimTimer();
         const viewportH = Math.max(window.innerHeight || 800, 1);
         const sheet = sheetRef.current;
@@ -285,7 +309,6 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
     const wasOpen = prevIsOpenRef.current;
     prevIsOpenRef.current = isOpen;
 
-    // Starting a swipe-up drag from PlayerBar while still closed: position at current drag height immediately
     if (!isOpen && isNowPlayingDraggingOpen) {
       const viewportH = Math.max(window.innerHeight || 800, 1);
       const offsetY = Math.max(0, viewportH - Math.max(0, nowPlayingDragUpPxRef.current));
@@ -293,7 +316,6 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
       return;
     }
 
-    // Transitioned from closed -> open via tap/click (not drag): play consistent slide-up animation
     if (isOpen && !wasOpen && !nowPlayingOpenFromDragRef.current) {
       clearAnimTimer();
       gestureRef.current.pointerId = null;
@@ -344,7 +366,6 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
       return;
     }
 
-    // Closed externally
     if (!isOpen && !isNowPlayingDraggingOpen) {
       clearAnimTimer();
       gestureRef.current.pointerId = null;
@@ -393,8 +414,11 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
       const target = e.target as HTMLElement | null;
       if (!target) return;
 
-      // Never start swipe-down on interactive controls (seek bar, volume slider, buttons, links, sortable queue items)
-      if (target.closest('button, a, input, select, textarea, [role="slider"], [data-no-drag], [data-dnd-handle]')) {
+      if (
+        target.closest(
+          'button, a, input, select, textarea, [role="slider"], [data-no-drag], [data-dnd-handle]'
+        )
+      ) {
         gestureRef.current.eligible = false;
         return;
       }
@@ -407,12 +431,9 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
 
       if (dragHandle) {
         canStart = true;
-      } else if (scrollContainer) {
-        // On Lyrics or Queue scrollable lists, only allow swipe-down when scrolled to the very top
-        if (scrollContainer.scrollTop <= 0) {
-          canStart = true;
-          fromScrollContainer = true;
-        }
+      } else if (scrollContainer && scrollContainer.scrollTop <= 0) {
+        canStart = true;
+        fromScrollContainer = true;
       }
 
       if (!canStart) {
@@ -420,7 +441,6 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
         return;
       }
 
-      // If user interrupts a snap-back animation, preserve current Y offset smoothly
       let baseOffsetY = 0;
       if (animTimerRef.current && sheetRef.current) {
         clearAnimTimer();
@@ -478,23 +498,17 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
       const dy = e.clientY - g.startY;
 
       if (!g.active) {
-        // If user moves UP (e.g. scrolling down a list), cancel swipe-down immediately
         if (dy < -DRAG_SLOP_PX) {
           g.eligible = false;
           return;
         }
-
-        // Wait for minimal drag slop so normal clicks/taps still work
         if (Math.abs(dy) < DRAG_SLOP_PX) {
           return;
         }
-
-        // Reject horizontal gestures
         if (Math.abs(dx) > Math.abs(dy)) {
           g.eligible = false;
           return;
         }
-
         if (dy > 0) {
           g.active = true;
           g.startY = e.clientY;
@@ -555,7 +569,7 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
       const refSample = recent[0] ?? g.samples[0] ?? { y: g.startY, t: g.startTime };
       const latestSample = g.samples[g.samples.length - 1] ?? refSample;
       const dt = Math.max(1, latestSample.t - refSample.t);
-      const velocity = (latestSample.y - refSample.y) / dt; // px/ms
+      const velocity = (latestSample.y - refSample.y) / dt;
 
       const viewportH = Math.max(window.innerHeight || 800, 1);
       const shouldClose =
@@ -566,6 +580,10 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
       const backdrop = backdropRef.current;
 
       if (shouldClose) {
+        setIsStylePickerOpen(false);
+        setIsQueueDrawerOpen(false);
+        setIsSleepTimerOpen(false);
+
         if (sheet) {
           sheet.style.transition = `transform ${CLOSE_ANIM_MS}ms cubic-bezier(0.22, 1, 0.36, 1)`;
           sheet.style.transform = `translate3d(0, ${viewportH}px, 0) scale(0.95)`;
@@ -602,16 +620,117 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
         }, SNAP_BACK_MS);
       }
     },
-    [onClose, setIsVideoMotionActive]
+    [onClose, setIsStylePickerOpen, setIsVideoMotionActive]
   );
+
+  const handleDownload = useCallback(async () => {
+    if (!currentSong || isDownloading) return;
+    setIsDownloading(true);
+    const result = await downloadTrackAudio(currentSong);
+    setIsDownloading(false);
+    showToast(result.message, result.ok ? 'success' : 'error');
+  }, [currentSong, isDownloading, showToast]);
+
+  const sleepTimerLabel = useMemo(() => {
+    if (!isSleepTimerActive) return null;
+    if (sleepMode === 'end_of_track') return 'Track end';
+    return formatTime(remainingSeconds);
+  }, [isSleepTimerActive, sleepMode, remainingSeconds]);
+
+  const activeStyleMeta = useMemo(() => {
+    const idx = PLAYER_STYLES.findIndex((s) => s.id === playerStyle);
+    const resolvedIdx = idx >= 0 ? idx : 0;
+    const meta = PLAYER_STYLES[resolvedIdx];
+    const counter = `${String(resolvedIdx + 1).padStart(2, '0')} / ${String(
+      PLAYER_STYLES.length
+    ).padStart(2, '0')}`;
+    return { meta, counter };
+  }, [playerStyle]);
 
   if ((!isOpen && !isNowPlayingDraggingOpen) || !currentSong) return null;
 
   const liked = isLiked(currentSong.id);
-  const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
   const isDirectAudio = Boolean(currentSong.source === 'audio' || currentSong.audioUrl);
   const showEmbeddedVideo = isVideoOpen && !isDirectAudio;
   const dragCursorClass = isDragging ? 'cursor-grabbing' : 'cursor-grab';
+
+  const styleProps: PlayerStyleProps = {
+    currentSong,
+    isPlaying,
+    isLoading,
+    currentTime,
+    duration,
+    volume,
+    isMuted,
+    repeatMode,
+    isShuffled,
+    isVideoOpen,
+    isDirectAudio,
+    showEmbeddedVideo,
+    togglePlay,
+    seekTo,
+    setVolume,
+    toggleMute,
+    cycleRepeatMode,
+    toggleShuffle,
+    nextTrack,
+    previousTrack,
+    toggleVideo,
+    setIsVideoOpen,
+    liked,
+    onToggleLike: () => toggleLike(currentSong),
+    onAddToPlaylist: () => setAddToPlaylistTarget(currentSong),
+    onShare,
+    onDownload: handleDownload,
+    isDownloading,
+    queue,
+    onPlayFromQueue: (song, idx) => {
+      playSong(song);
+      removeFromQueue(idx);
+    },
+    onReorderQueue: reorderQueue,
+    onRemoveFromQueue: removeFromQueue,
+    onQueueDragStateChange: (reordering) => {
+      isQueueReorderingRef.current = reordering;
+      if (reordering) {
+        gestureRef.current.eligible = false;
+        gestureRef.current.active = false;
+      }
+    },
+    onOpenQueue: () => setIsQueueDrawerOpen(true),
+    onOpenSleepTimer: () => setIsSleepTimerOpen(true),
+    onOpenStylePicker: () => setIsStylePickerOpen(true),
+    sleepTimerLabel,
+    isSleepTimerActive,
+    activeTab,
+    setActiveTab,
+    setVideoSlotElement: handleSetVideoSlotElement,
+    dragCursorClass
+  };
+
+  const renderActiveStyle = () => {
+    switch (playerStyle) {
+      case 'classic':
+        return <ClassicStyle {...styleProps} />;
+      case 'vinyl':
+        return <VinylStyle {...styleProps} />;
+      case 'ipod':
+        return <IpodStyle {...styleProps} />;
+      case 'poster':
+        return <PosterStyle {...styleProps} />;
+      case 'timeline':
+        return <TimelineStyle {...styleProps} />;
+      case 'lyrics':
+        return <LyricsStyle {...styleProps} />;
+      case 'bedside':
+        return <BedsideStyle {...styleProps} />;
+      case 'video':
+        return <VideoStyle {...styleProps} />;
+      case 'flagship':
+      default:
+        return <FlagshipStyle {...styleProps} />;
+    }
+  };
 
   return (
     <div
@@ -620,7 +739,7 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
         !isOpen && isNowPlayingDraggingOpen && 'pointer-events-none'
       )}
     >
-      {/* Dimmed Backdrop Layer (fades during drag, click outside player closes on desktop) */}
+      {/* Dimmed Backdrop */}
       <div
         ref={backdropRef}
         onClick={() => {
@@ -640,77 +759,63 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
         onPointerUp={finishDrag}
         onPointerCancel={finishDrag}
         className={cn(
-          'relative flex flex-col w-full h-[100dvh] max-h-[100dvh] md:max-w-3xl md:h-[min(94dvh,860px)] md:max-h-[94dvh] md:rounded-3xl md:border md:border-[var(--border-color)] md:shadow-2xl bg-[var(--bg)]/98 will-change-transform origin-center overflow-hidden select-none',
+          'relative flex flex-col w-full h-[100dvh] max-h-[100dvh] md:max-w-4xl md:h-[min(94dvh,880px)] md:max-h-[94dvh] md:rounded-[32px] md:border md:border-[var(--border-color)] md:shadow-2xl bg-[var(--bg)] will-change-transform origin-center overflow-hidden select-none',
           isDragging && 'cursor-grabbing'
         )}
       >
-        {/* Top Header Bar (Drag Handle) */}
+        {/* Ambient blurred accent glow behind player */}
+        <div
+          className="absolute -top-24 left-1/2 -translate-x-1/2 w-[520px] h-[340px] rounded-full blur-3xl opacity-25 pointer-events-none"
+          style={{
+            background: 'radial-gradient(circle, var(--accent-glow) 0%, transparent 72%)'
+          }}
+        />
+
+        {/* Top Player Header Bar (Drag Handle) */}
         <div
           data-drag-handle="header"
           style={{ touchAction: 'none' }}
           className={cn(
-            'flex flex-col border-b border-[var(--border-color)] shrink-0 select-none',
+            'relative z-20 flex flex-col border-b border-[var(--border-color)] bg-[var(--surface-glass)] backdrop-blur-xl shrink-0 select-none',
             dragCursorClass
           )}
         >
-          {/* Subtle drag indicator pill */}
           <div className="flex justify-center pt-2 pb-0.5 pointer-events-none">
             <span className="w-9 h-1 rounded-full bg-white/20" />
           </div>
 
-          <div className="flex items-center justify-between px-5 sm:px-6 py-2.5 md:py-3.5">
+          <div className="flex items-center justify-between px-4 sm:px-6 py-2 md:py-3 gap-2">
             <button
+              type="button"
               onClick={requestAnimatedClose}
-              className="p-2 -ml-2 rounded-full hover:bg-[var(--surface-elevated)] text-[var(--text-secondary)] hover:text-white transition-colors cursor-pointer"
+              className="p-2 -ml-1 rounded-full hover:bg-[var(--surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
               title="Minimize player (Esc)"
               aria-label="Minimize player"
             >
               <ChevronDown className="w-6 h-6" />
             </button>
 
-            {/* Tab switch */}
-            <div className="flex items-center gap-1 p-1 rounded-xl bg-[var(--surface-secondary)] border border-[var(--border-color)]">
-              <button
-                onClick={() => setActiveTab('track')}
-                className={cn(
-                  'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all cursor-pointer',
-                  activeTab === 'track'
-                    ? 'bg-[var(--surface-elevated)] text-[var(--accent)] shadow-sm'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                )}
-              >
-                Track
-              </button>
-              <button
-                onClick={() => setActiveTab('lyrics')}
-                className={cn(
-                  'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer',
-                  activeTab === 'lyrics'
-                    ? 'bg-[var(--surface-elevated)] text-[var(--accent)] shadow-sm'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                )}
-              >
-                <FileText className="w-3.5 h-3.5" />
-                <span>Lyrics</span>
-              </button>
-              <button
-                onClick={() => setActiveTab('queue')}
-                className={cn(
-                  'px-3.5 py-1.5 rounded-lg text-xs font-medium transition-all flex items-center gap-1.5 cursor-pointer',
-                  activeTab === 'queue'
-                    ? 'bg-[var(--surface-elevated)] text-[var(--accent)] shadow-sm'
-                    : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                )}
-              >
-                <ListMusic className="w-3.5 h-3.5" />
-                <span>Queue ({queue.length})</span>
-              </button>
-            </div>
+            {/* Styles Pill Button */}
+            <button
+              type="button"
+              onClick={() => setIsStylePickerOpen(true)}
+              aria-label="Switch player style"
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[var(--surface-secondary)] hover:bg-[var(--surface-elevated)] border border-[var(--border-color)] hover:border-[var(--accent)]/50 transition-all cursor-pointer"
+            >
+              <Sparkles className="w-3.5 h-3.5 text-[var(--accent)]" />
+              <span className="text-xs font-semibold text-[var(--text-primary)]">
+                Styles
+              </span>
+              <span className="text-[10px] font-mono text-[var(--text-muted)] border-l border-[var(--border-color)] pl-2 tabular-nums">
+                {activeStyleMeta.meta.name} · {activeStyleMeta.counter}
+              </span>
+            </button>
 
             {/* Share Button */}
             <button
+              type="button"
               onClick={onShare}
-              className="p-2 -mr-2 rounded-full hover:bg-[var(--surface-elevated)] text-[var(--text-secondary)] hover:text-white transition-colors cursor-pointer"
+              className="p-2 -mr-1 rounded-full hover:bg-[var(--surface-elevated)] text-[var(--text-secondary)] hover:text-[var(--text-primary)] transition-colors cursor-pointer"
               title="Share song"
               aria-label="Share song"
             >
@@ -719,312 +824,41 @@ export const NowPlayingModal: React.FC<NowPlayingModalProps> = ({ isOpen, onClos
           </div>
         </div>
 
-        {/* Main Tab Content */}
-        <div
-          className={cn(
-            'flex-1 min-h-0 px-4 py-3 md:px-8 md:py-5 flex flex-col max-w-4xl mx-auto w-full',
-            activeTab === 'track' ? 'overflow-hidden' : 'overflow-hidden justify-center'
-          )}
-        >
-          {activeTab === 'track' && (
-            <div className="flex-1 min-h-0 flex flex-col items-center max-w-md md:max-w-lg mx-auto w-full">
-              {/* Top Area + Big Artwork / Embedded Video Container (Drag Handle, scales fluidly via container size) */}
-              <div
-                data-drag-handle="top-area"
-                style={{ touchAction: 'none', containerType: 'size' }}
-                className={cn(
-                  'flex-1 min-h-[160px] w-full flex items-center justify-center mb-3 sm:mb-5',
-                  dragCursorClass
-                )}
-              >
-                <div
-                  ref={albumArtRef}
-                  data-drag-handle="album-art"
-                  onDragStart={(e) => e.preventDefault()}
-                  style={{
-                    touchAction: 'none',
-                    width: 'min(100cqw, 100cqh, 60vh, 420px)',
-                    height: 'min(100cqw, 100cqh, 60vh, 420px)',
-                    maxWidth: 'min(60vh, 420px)',
-                    maxHeight: 'min(60vh, 420px)',
-                    aspectRatio: '1 / 1'
-                  }}
-                  className={cn(
-                    'relative rounded-3xl overflow-hidden shadow-2xl bg-[var(--surface-secondary)] border border-[var(--border-color)] group select-none',
-                    dragCursorClass
-                  )}
-                >
-                  <img
-                    src={currentSong.thumbnail}
-                    alt={currentSong.title}
-                    draggable={false}
-                    onDragStart={(e) => e.preventDefault()}
-                    className={cn(
-                      'w-full h-full object-cover transition-opacity duration-200 select-none pointer-events-none',
-                      showEmbeddedVideo && 'opacity-0'
-                    )}
-                  />
-                  {!showEmbeddedVideo && (
-                    <>
-                      <button
-                        onClick={toggleVideo}
-                        className="absolute top-3 right-3 px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-all bg-black/70 text-white hover:bg-[var(--accent)] hover:text-black cursor-pointer"
-                        title="Switch to video view"
-                      >
-                        <Tv className="w-3.5 h-3.5" />
-                        <span>Video View</span>
-                      </button>
-                      <div className="absolute bottom-3 right-3 px-2 py-1 rounded-lg bg-black/60 backdrop-blur-md pointer-events-none">
-                        <MiniVisualizer isPlaying={isPlaying} barCount={5} />
-                      </div>
-                    </>
-                  )}
-                  {isDirectAudio && isVideoOpen && (
-                    <button
-                      onClick={toggleVideo}
-                      className="absolute top-3 right-3 px-3 py-1.5 rounded-xl backdrop-blur-md border border-white/10 text-xs font-semibold flex items-center gap-1.5 transition-all bg-[var(--accent)] text-black cursor-pointer"
-                      title="Switch to photo view"
-                    >
-                      <ImageIcon className="w-3.5 h-3.5" />
-                      <span>Photo View</span>
-                    </button>
-                  )}
-                </div>
-              </div>
-
-              {/* Song Meta, Video Toggle, Add to Playlist & Like */}
-              <div className="flex items-center justify-between w-full mb-3 sm:mb-4 gap-2 shrink-0">
-                <div className="min-w-0 flex-1 pr-1">
-                  <h2 className="text-lg sm:text-2xl font-bold truncate tracking-tight text-[var(--text-primary)]">
-                    {currentSong.title}
-                  </h2>
-                  <p className="text-sm sm:text-base text-[var(--text-secondary)] truncate mt-0.5">
-                    <ArtistLinks artist={currentSong.artist} className="text-sm sm:text-base text-[var(--text-secondary)] truncate block" />
-                  </p>
-                </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <button
-                    type="button"
-                    onClick={toggleVideo}
-                    aria-pressed={isVideoOpen}
-                    aria-label={isVideoOpen ? 'Switch to photo view' : 'Switch to video view'}
-                    title={isVideoOpen ? 'Switch to photo view' : 'Switch to video view'}
-                    className={cn(
-                      'min-w-[44px] min-h-[44px] px-3 py-2 rounded-full border text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors cursor-pointer',
-                      isVideoOpen
-                        ? 'bg-[var(--accent)] text-black border-[var(--accent)] shadow-sm'
-                        : 'bg-transparent text-[var(--accent)] border-[var(--accent)]/60 hover:bg-[var(--accent)]/15'
-                    )}
-                  >
-                    <Tv className="w-4 h-4 shrink-0" />
-                    <span>Video</span>
-                  </button>
-                  <button
-                    onClick={() => setAddToPlaylistTarget(currentSong)}
-                    title="Add to playlist"
-                    aria-label="Add to playlist"
-                    className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-[var(--text-muted)] hover:text-[var(--accent)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
-                  >
-                    <FolderPlus className="w-5 h-5" />
-                  </button>
-                  <button
-                    onClick={() => toggleLike(currentSong)}
-                    aria-label={liked ? 'Remove from liked songs' : 'Like song'}
-                    className={cn(
-                      'min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer',
-                      liked ? 'text-red-500' : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
-                    )}
-                  >
-                    <Heart className={cn('w-6 h-6', liked && 'fill-current')} />
-                  </button>
-                </div>
-              </div>
-
-              {/* Seek Bar */}
-              <div className="w-full space-y-1.5 mb-3 sm:mb-4 shrink-0">
-                <div className="relative flex items-center group cursor-pointer py-2">
-                  <input
-                    type="range"
-                    min="0"
-                    max={duration || 100}
-                    value={currentTime}
-                    onChange={(e) => seekTo(parseFloat(e.target.value))}
-                    className="w-full h-1.5 bg-[var(--surface-elevated)] rounded-lg appearance-none cursor-pointer accent-[var(--accent)]"
-                    style={{
-                      background: `linear-gradient(to right, var(--accent) ${progressPercent}%, var(--surface-elevated) ${progressPercent}%)`
-                    }}
-                  />
-                </div>
-                <div className="flex justify-between text-xs font-mono text-[var(--text-muted)]">
-                  <span>{formatTime(currentTime)}</span>
-                  <span>{formatTime(duration)}</span>
-                </div>
-              </div>
-
-              {/* Controls */}
-              <div className="flex items-center justify-between w-full mb-3 sm:mb-4 shrink-0">
-                {/* Shuffle */}
-                <button
-                  onClick={toggleShuffle}
-                  className={cn(
-                    'p-2.5 rounded-full hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer',
-                    isShuffled ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
-                  )}
-                  title={isShuffled ? 'Shuffle on' : 'Shuffle off'}
-                >
-                  <Shuffle className="w-5 h-5" />
-                </button>
-
-                {/* Prev */}
-                <button
-                  onClick={previousTrack}
-                  className="p-3 rounded-full text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
-                  title="Previous track"
-                >
-                  <SkipBack className="w-6 h-6 fill-current" />
-                </button>
-
-                {/* Play / Pause with Accent Glow */}
-                <button
-                  onClick={togglePlay}
-                  className="w-14 h-14 sm:w-16 sm:h-16 rounded-full bg-[var(--accent)] text-black flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all glow-accent cursor-pointer"
-                  title={isLoading ? 'Loading...' : isPlaying ? 'Pause' : 'Play'}
-                  aria-label={isLoading ? 'Loading song' : isPlaying ? 'Pause song' : 'Play song'}
-                >
-                  {isLoading ? (
-                    <Loader2 className="w-7 h-7 animate-spin text-black" />
-                  ) : isPlaying ? (
-                    <Pause className="w-7 h-7 fill-current" />
-                  ) : (
-                    <Play className="w-7 h-7 fill-current ml-1" />
-                  )}
-                </button>
-
-                {/* Next */}
-                <button
-                  onClick={nextTrack}
-                  className="p-3 rounded-full text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer"
-                  title="Next track"
-                >
-                  <SkipForward className="w-6 h-6 fill-current" />
-                </button>
-
-                {/* Repeat */}
-                <button
-                  onClick={cycleRepeatMode}
-                  className={cn(
-                    'p-2.5 rounded-full hover:bg-[var(--surface-elevated)] transition-colors cursor-pointer',
-                    repeatMode !== 'off' ? 'text-[var(--accent)]' : 'text-[var(--text-muted)]'
-                  )}
-                  title={`Repeat: ${repeatMode}`}
-                >
-                  {repeatMode === 'one' ? <Repeat1 className="w-5 h-5" /> : <Repeat className="w-5 h-5" />}
-                </button>
-              </div>
-
-              {/* Volume & Quality Bottom Bar */}
-              <div className="flex items-center justify-between w-full pt-3 sm:pt-4 border-t border-[var(--border-color)] shrink-0">
-                {/* Volume Slider */}
-                <div className="flex items-center gap-2 max-w-[160px] w-full">
-                  <button
-                    onClick={toggleMute}
-                    className="text-[var(--text-muted)] hover:text-[var(--text-primary)] cursor-pointer"
-                  >
-                    {isMuted || volume === 0 ? (
-                      <VolumeX className="w-4 h-4 text-red-400" />
-                    ) : (
-                      <Volume2 className="w-4 h-4" />
-                    )}
-                  </button>
-                  <input
-                    type="range"
-                    min="0"
-                    max="100"
-                    value={isMuted ? 0 : volume}
-                    onChange={(e) => setVolume(parseInt(e.target.value, 10))}
-                    className="w-full h-1 bg-[var(--surface-elevated)] rounded appearance-none cursor-pointer accent-[var(--accent)]"
-                  />
-                </div>
-
-                {/* Quality Menu Opener */}
-                <div className="relative">
-                  <button
-                    onClick={() => setShowQualityMenu(!showQualityMenu)}
-                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[var(--surface-secondary)] border border-[var(--border-color)] text-xs text-[var(--text-secondary)] hover:text-white transition-colors cursor-pointer"
-                  >
-                    <Sliders className="w-3.5 h-3.5" />
-                    <span>Quality</span>
-                  </button>
-
-                  {showQualityMenu && (
-                    <>
-                      <div
-                        className="fixed inset-0 z-40"
-                        onClick={() => setShowQualityMenu(false)}
-                      />
-                      <div className="absolute bottom-full right-0 mb-2 z-50">
-                        <QualityMenu onClose={() => setShowQualityMenu(false)} />
-                      </div>
-                    </>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-
-          {activeTab === 'lyrics' && (
-            <div className="h-full max-w-2xl mx-auto w-full">
-              <LyricsPanel currentSong={currentSong} />
-            </div>
-          )}
-
-          {activeTab === 'queue' && (
-            <div className="h-full flex flex-col max-w-2xl mx-auto w-full overflow-hidden">
-              <div
-                data-drag-handle="queue-header"
-                style={{ touchAction: 'none' }}
-                className={cn(
-                  'pb-3 border-b border-[var(--border-color)] mb-4',
-                  dragCursorClass
-                )}
-              >
-                <span className="text-xs font-mono uppercase tracking-wider text-[var(--text-muted)]">
-                  // UP NEXT ({queue.length} TRACKS)
-                </span>
-              </div>
-              <div
-                data-scroll-container="true"
-                className="flex-1 overflow-y-auto overscroll-y-contain space-y-1 pr-1"
-              >
-                {queue.length === 0 ? (
-                  <div className="py-16 text-center text-[var(--text-muted)]">
-                    <ListMusic className="w-10 h-10 mx-auto mb-2 opacity-30" />
-                    <p className="text-sm font-medium">Your queue is empty</p>
-                    <p className="text-xs mt-1">Search songs or explore mood playlists to add tracks</p>
-                  </div>
-                ) : (
-                  <SortableQueueList
-                    queue={queue}
-                    onPlayFromQueue={(song, idx) => {
-                      playSong(song);
-                      removeFromQueue(idx);
-                    }}
-                    onReorder={reorderQueue}
-                    onRemove={removeFromQueue}
-                    onDragStateChange={(reordering) => {
-                      isQueueReorderingRef.current = reordering;
-                      if (reordering) {
-                        gestureRef.current.eligible = false;
-                        gestureRef.current.active = false;
-                      }
-                    }}
-                  />
-                )}
-              </div>
-            </div>
-          )}
+        {/* Active Player Style Content */}
+        <div className="relative z-10 flex-1 min-h-0 flex flex-col overflow-hidden">
+          {renderActiveStyle()}
         </div>
       </div>
+
+      {/* Style Picker Sheet */}
+      <PlayerStyleSwitcher
+        isOpen={isStylePickerOpen}
+        onClose={() => setIsStylePickerOpen(false)}
+        selectedStyle={playerStyle}
+        onSelectStyle={setPlayerStyle}
+      />
+
+      {/* Queue Drawer */}
+      <PlayerQueueDrawer
+        isOpen={isQueueDrawerOpen}
+        onClose={() => setIsQueueDrawerOpen(false)}
+        queue={queue}
+        onPlayFromQueue={(song, idx) => {
+          playSong(song);
+          removeFromQueue(idx);
+        }}
+        onReorderQueue={reorderQueue}
+        onRemoveFromQueue={removeFromQueue}
+        onDragStateChange={(reordering) => {
+          isQueueReorderingRef.current = reordering;
+        }}
+      />
+
+      {/* Sleep Timer Menu */}
+      <SleepTimerMenu
+        isOpen={isSleepTimerOpen}
+        onClose={() => setIsSleepTimerOpen(false)}
+      />
     </div>
   );
 };

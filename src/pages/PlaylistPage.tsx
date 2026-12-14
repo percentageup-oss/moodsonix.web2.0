@@ -207,7 +207,7 @@ export const PlaylistPage: React.FC<PlaylistPageProps> = ({
         <div className="flex items-center justify-center gap-3 pt-2">
           <button
             onClick={() => onNavigate('explore')}
-            className="px-4 py-2.5 rounded-xl bg-[var(--accent)] text-black text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
+            className="px-4 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
           >
             Explore Public Playlists
           </button>
@@ -341,7 +341,7 @@ export const PlaylistPage: React.FC<PlaylistPageProps> = ({
               <div className="flex items-center gap-2">
                 <button
                   type="submit"
-                  className="px-3.5 py-1.5 rounded-xl bg-[var(--accent)] text-black text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
+                  className="px-4 py-1.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-xs font-semibold flex items-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-3.5 h-3.5" />
                   <span>Save</span>
@@ -377,7 +377,7 @@ export const PlaylistPage: React.FC<PlaylistPageProps> = ({
                 </span>
               </div>
 
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)] mt-1.5 break-words">
+              <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)] mt-1.5 break-words">
                 {playlist.name}
               </h1>
 
@@ -399,7 +399,7 @@ export const PlaylistPage: React.FC<PlaylistPageProps> = ({
             <button
               onClick={handlePlayAll}
               disabled={playlist.songs.length === 0}
-              className="px-4 py-2.5 rounded-xl bg-[var(--accent)] text-black font-semibold text-xs flex items-center gap-2 hover:bg-[var(--accent-hover)] transition-all shadow-md glow-accent-sm disabled:opacity-40 cursor-pointer"
+              className="px-4 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs flex items-center gap-2 hover:bg-[var(--accent-hover)] transition-all shadow-md glow-accent-sm disabled:opacity-40 cursor-pointer"
             >
               <Play className="w-4 h-4 fill-current" />
               <span>Play All</span>
@@ -408,7 +408,7 @@ export const PlaylistPage: React.FC<PlaylistPageProps> = ({
             <button
               onClick={handleShuffle}
               disabled={playlist.songs.length === 0}
-              className="px-4 py-2.5 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] border border-[var(--border-color)] font-medium text-xs flex items-center gap-2 transition-colors disabled:opacity-40 cursor-pointer"
+              className="px-4 py-2.5 rounded-full bg-[var(--surface)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] border border-[var(--border-color)] font-medium text-xs flex items-center gap-2 transition-colors disabled:opacity-40 cursor-pointer"
             >
               <Shuffle className="w-4 h-4 text-[var(--accent)]" />
               <span>Shuffle</span>
@@ -416,7 +416,7 @@ export const PlaylistPage: React.FC<PlaylistPageProps> = ({
 
             <button
               onClick={handleShare}
-              className="px-4 py-2.5 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] border border-[var(--border-color)] font-medium text-xs flex items-center gap-2 transition-colors cursor-pointer"
+              className="px-4 py-2.5 rounded-full bg-[var(--surface)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] border border-[var(--border-color)] font-medium text-xs flex items-center gap-2 transition-colors cursor-pointer"
             >
               <Share2 className="w-4 h-4 text-[var(--accent)]" />
               <span>Share</span>
@@ -440,7 +440,7 @@ export const PlaylistPage: React.FC<PlaylistPageProps> = ({
           {isOwner && (
             <button
               onClick={() => onNavigate('search')}
-              className="px-4 py-2 rounded-xl bg-[var(--accent)] text-black text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
+              className="px-4 py-2 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors cursor-pointer"
             >
               Find Songs
             </button>

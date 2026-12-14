@@ -137,7 +137,7 @@ export const AlbumModal: React.FC<AlbumModalProps> = ({
               <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent)] font-semibold">
                 Album
               </span>
-              <h2 className="text-xl sm:text-2xl font-bold text-[var(--text-primary)] tracking-tight line-clamp-2 mt-1">
+              <h2 className="font-serif text-xl sm:text-2xl font-semibold text-[var(--text-primary)] tracking-tight line-clamp-2 mt-1">
                 {album.collectionName}
               </h2>
               <p className="text-sm font-medium text-[var(--text-secondary)] mt-1">
@@ -167,7 +167,7 @@ export const AlbumModal: React.FC<AlbumModalProps> = ({
                 <button
                   onClick={handlePlayAlbum}
                   disabled={tracks.length === 0 || isPlayingAll}
-                  className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent)] text-black font-semibold text-xs hover:bg-[var(--accent-hover)] transition-all shadow-md glow-accent-sm disabled:opacity-50"
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs hover:bg-[var(--accent-hover)] transition-all shadow-md glow-accent-sm disabled:opacity-50"
                 >
                   {isPlayingAll ? (
                     <Loader2 className="w-4 h-4 animate-spin" />

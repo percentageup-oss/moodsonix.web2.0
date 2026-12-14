@@ -216,8 +216,8 @@ export const LikedSongsPage: React.FC<LikedSongsPageProps> = ({
             <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent)] font-semibold">
               Your Library
             </span>
-            <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-[var(--text-primary)] mt-0.5">
-              Favorites, Playlists & Artists
+            <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)] mt-0.5">
+              Favorites, Playlists &amp; Artists
             </h1>
             <p className="text-xs text-[var(--text-secondary)] mt-1 tabular-nums">
               {likedSongs.length} {likedSongs.length === 1 ? 'song' : 'songs'} · {myPlaylists.length} {myPlaylists.length === 1 ? 'playlist' : 'playlists'} · {followedArtists.length} followed {followedArtists.length === 1 ? 'artist' : 'artists'}
@@ -231,14 +231,14 @@ export const LikedSongsPage: React.FC<LikedSongsPageProps> = ({
             <>
               <button
                 onClick={handlePlayAll}
-                className="px-4 py-2.5 rounded-xl bg-[var(--accent)] text-black font-semibold text-xs flex items-center gap-2 hover:bg-[var(--accent-hover)] transition-all shadow-md glow-accent-sm cursor-pointer"
+                className="px-4 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs flex items-center gap-2 hover:bg-[var(--accent-hover)] transition-all shadow-md glow-accent-sm cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>Play All</span>
               </button>
               <button
                 onClick={handleShuffleAll}
-                className="px-4 py-2.5 rounded-xl bg-[var(--surface-secondary)] text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] border border-[var(--border-color)] font-medium text-xs flex items-center gap-2 transition-colors cursor-pointer"
+                className="px-4 py-2.5 rounded-full bg-[var(--surface-secondary)] text-[var(--text-primary)] hover:bg-[var(--surface-elevated)] border border-[var(--border-color)] font-medium text-xs flex items-center gap-2 transition-colors cursor-pointer"
               >
                 <Shuffle className="w-4 h-4 text-[var(--accent)]" />
                 <span>Shuffle</span>
@@ -249,7 +249,7 @@ export const LikedSongsPage: React.FC<LikedSongsPageProps> = ({
           {activeTab === 'playlists' && (
             <button
               onClick={() => setIsCreateOpen(true)}
-              className="px-4 py-2.5 rounded-xl bg-[var(--accent)] text-black font-semibold text-xs flex items-center gap-2 hover:bg-[var(--accent-hover)] transition-all shadow-md glow-accent-sm cursor-pointer"
+              className="px-4 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs flex items-center gap-2 hover:bg-[var(--accent-hover)] transition-all shadow-md glow-accent-sm cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>New Playlist</span>
@@ -264,22 +264,22 @@ export const LikedSongsPage: React.FC<LikedSongsPageProps> = ({
           <button
             onClick={() => setActiveTab('tracks')}
             className={cn(
-              'flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer',
+              'flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer',
               activeTab === 'tracks'
-                ? 'bg-[var(--accent)] text-black shadow-md'
+                ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-md glow-accent-sm'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)]'
             )}
           >
-            <Heart className={cn('w-3.5 h-3.5', activeTab === 'tracks' ? 'fill-black' : '')} />
+            <Heart className={cn('w-3.5 h-3.5', activeTab === 'tracks' ? 'fill-current' : '')} />
             <span>Liked Songs ({likedSongs.length})</span>
           </button>
 
           <button
             onClick={() => setActiveTab('playlists')}
             className={cn(
-              'flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer',
+              'flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer',
               activeTab === 'playlists'
-                ? 'bg-[var(--accent)] text-black shadow-md'
+                ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-md glow-accent-sm'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)]'
             )}
           >
@@ -290,9 +290,9 @@ export const LikedSongsPage: React.FC<LikedSongsPageProps> = ({
           <button
             onClick={() => setActiveTab('artists')}
             className={cn(
-              'flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer',
+              'flex items-center gap-2 px-4 py-2 rounded-full text-xs font-semibold transition-all whitespace-nowrap shrink-0 cursor-pointer',
               activeTab === 'artists'
-                ? 'bg-[var(--accent)] text-black shadow-md'
+                ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-md glow-accent-sm'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)] hover:bg-[var(--surface-secondary)]'
             )}
           >
@@ -341,7 +341,7 @@ export const LikedSongsPage: React.FC<LikedSongsPageProps> = ({
               </p>
               <button
                 onClick={() => onNavigate('search')}
-                className="px-4 py-2 rounded-xl bg-[var(--accent)] text-black font-semibold text-xs hover:bg-[var(--accent-hover)] transition-colors inline-block mt-2 cursor-pointer"
+                className="px-4 py-2 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs hover:bg-[var(--accent-hover)] transition-colors inline-block mt-2 cursor-pointer"
               >
                 Discover Music
               </button>
@@ -387,7 +387,7 @@ export const LikedSongsPage: React.FC<LikedSongsPageProps> = ({
               </p>
               <button
                 onClick={() => setIsCreateOpen(true)}
-                className="px-4 py-2.5 rounded-xl bg-[var(--accent)] text-black font-semibold text-xs hover:bg-[var(--accent-hover)] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
+                className="px-4 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs hover:bg-[var(--accent-hover)] transition-colors inline-flex items-center gap-1.5 cursor-pointer"
               >
                 <Plus className="w-4 h-4" />
                 <span>Create First Playlist</span>
@@ -431,7 +431,7 @@ export const LikedSongsPage: React.FC<LikedSongsPageProps> = ({
                             playSong(tracks[0]);
                           }}
                           title="Play playlist"
-                          className="absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-[var(--accent)] text-black flex items-center justify-center shadow-lg opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity hover:scale-105 cursor-pointer"
+                          className="absolute bottom-2.5 right-2.5 w-9 h-9 rounded-full bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center shadow-lg opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity hover:scale-105 cursor-pointer"
                         >
                           <Play className="w-4 h-4 fill-current ml-0.5" />
                         </button>
@@ -455,7 +455,7 @@ export const LikedSongsPage: React.FC<LikedSongsPageProps> = ({
                         />
                         <button
                           type="submit"
-                          className="p-1.5 rounded-lg bg-[var(--accent)] text-black cursor-pointer"
+                          className="p-1.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] cursor-pointer"
                           title="Save name"
                         >
                           <Check className="w-3.5 h-3.5" />
@@ -571,7 +571,7 @@ export const LikedSongsPage: React.FC<LikedSongsPageProps> = ({
               </p>
               <button
                 onClick={() => onNavigate('search')}
-                className="px-4 py-2 rounded-xl bg-[var(--accent)] text-black font-semibold text-xs hover:bg-[var(--accent-hover)] transition-colors inline-block mt-2 cursor-pointer"
+                className="px-4 py-2 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs hover:bg-[var(--accent-hover)] transition-colors inline-block mt-2 cursor-pointer"
               >
                 Find Artists
               </button>

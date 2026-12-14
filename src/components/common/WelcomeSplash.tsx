@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { Sparkles } from 'lucide-react';
+import { MoodsonixLogo } from './MoodsonixLogo';
 
 export const WelcomeSplash: React.FC<{ onComplete: () => void }> = ({ onComplete }) => {
   const [fading, setFading] = useState(false);
@@ -19,32 +20,33 @@ export const WelcomeSplash: React.FC<{ onComplete: () => void }> = ({ onComplete
 
   return (
     <div
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#0A0A0F] text-[#F5F5F7] transition-opacity duration-500 ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-[#070A08] text-[#F3F7F4] transition-opacity duration-500 overflow-hidden ${
         fading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >
-      {/* Brand Icon with Wave Animation */}
-      <div className="relative w-24 h-24 mb-6 flex items-center justify-center">
-        <div className="absolute inset-0 rounded-3xl bg-[var(--accent)]/10 animate-ping opacity-25" />
-        <div className="relative w-20 h-20 rounded-2xl bg-[#14141F] border border-white/10 flex items-center justify-center shadow-2xl">
-          <svg className="w-12 h-12" viewBox="0 0 512 512">
-            <rect x="136" y="216" width="28" height="80" rx="14" fill="#C8F542" className="bar-anim-1" />
-            <rect x="184" y="156" width="28" height="200" rx="14" fill="#C8F542" className="bar-anim-2" />
-            <rect x="232" y="116" width="28" height="280" rx="14" fill="#C8F542" className="bar-anim-3" />
-            <rect x="280" y="176" width="28" height="160" rx="14" fill="#C8F542" className="bar-anim-4" />
-            <rect x="328" y="236" width="28" height="40" rx="14" fill="#C8F542" className="bar-anim-5" />
-          </svg>
-        </div>
-      </div>
+      {/* Ambient Brand & Accent Radial Glow */}
+      <div
+        className="absolute w-[420px] h-[420px] rounded-full blur-3xl opacity-30 pointer-events-none"
+        style={{ background: 'radial-gradient(circle, rgba(61, 255, 143, 0.35), transparent 70%)' }}
+      />
 
-      <h1 className="text-2xl font-bold tracking-tight text-white mb-1 flex items-center gap-2">
-        <span>Moodsonix</span>
-        <span className="text-xs px-2 py-0.5 rounded-full bg-[var(--accent)] text-black font-mono font-semibold">2.0</span>
-      </h1>
-      <p className="text-xs text-[#A0A0AA] font-mono flex items-center gap-1.5 mt-1">
-        <Sparkles className="w-3.5 h-3.5 text-[#C8F542]" />
-        <span>AI-POWERED MUSIC DISCOVERY</span>
-      </p>
+      <div className="relative flex flex-col items-center text-center px-6">
+        <div className="relative mb-5 flex items-center justify-center">
+          <div className="absolute -inset-3 rounded-[32px] bg-[#3DFF8F]/12 animate-ping opacity-30" />
+          <MoodsonixLogo size="lg" showWordmark={false} animated />
+        </div>
+
+        <h1 className="font-serif text-3xl font-semibold tracking-tight lowercase text-[#F3F7F4] mb-1.5 flex items-center gap-2">
+          <span>moodsonix</span>
+          <span className="text-[11px] px-2.5 py-0.5 rounded-full bg-[#3DFF8F] text-[#070A08] font-mono font-semibold">
+            2.0
+          </span>
+        </h1>
+        <p className="text-[11px] text-[#8A9A90] font-mono uppercase tracking-[0.18em] flex items-center gap-1.5 mt-1">
+          <Sparkles className="w-3.5 h-3.5 text-[#3DFF8F]" />
+          <span>AI-Powered Music Discovery</span>
+        </p>
+      </div>
     </div>
   );
 };

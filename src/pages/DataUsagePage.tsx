@@ -340,7 +340,7 @@ export const DataUsagePage: React.FC<DataUsagePageProps> = ({ onNavigate }) => {
               Current: {currentBucket}
             </span>
           </div>
-          <h1 className="text-2xl font-bold tracking-tight text-[var(--text-primary)] mt-0.5">
+          <h1 className="font-serif text-2xl sm:text-3xl font-semibold tracking-tight text-[var(--text-primary)] mt-1">
             Data Usage
           </h1>
           <p className="text-xs text-[var(--text-secondary)] mt-1">
@@ -352,7 +352,7 @@ export const DataUsagePage: React.FC<DataUsagePageProps> = ({ onNavigate }) => {
         {!isCompletelyEmpty && (
           <button
             onClick={() => setShowClearConfirm(true)}
-            className="self-start sm:self-auto flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-medium text-[var(--text-muted)] hover:text-red-400 hover:bg-red-500/10 border border-[var(--border-color)] transition-colors"
+            className="self-start sm:self-auto flex items-center gap-2 px-4 py-2 rounded-full text-xs font-medium text-[var(--text-muted)] hover:text-red-400 hover:bg-red-500/10 border border-[var(--border-color)] transition-colors"
           >
             <Trash2 className="w-3.5 h-3.5" />
             <span>Clear History</span>
@@ -526,7 +526,7 @@ export const DataUsagePage: React.FC<DataUsagePageProps> = ({ onNavigate }) => {
         {/* Calendar Navigation Header */}
         <div className="flex items-center justify-between pb-4 border-b border-[var(--border-color)]">
           <div className="flex items-center gap-2">
-            <h2 className="text-base font-bold text-[var(--text-primary)]">
+            <h2 className="font-serif text-lg font-semibold text-[var(--text-primary)]">
               {monthName}
             </h2>
             {isCurrentMonth && (
@@ -970,7 +970,7 @@ export const DataUsagePage: React.FC<DataUsagePageProps> = ({ onNavigate }) => {
               <AlertTriangle className="w-5 h-5" />
             </div>
 
-            <h3 className="text-base font-bold text-[var(--text-primary)]">
+            <h3 className="font-serif text-lg font-semibold text-[var(--text-primary)]">
               Clear Usage History?
             </h3>
             <p className="text-xs text-[var(--text-secondary)] mt-2 leading-relaxed">
@@ -980,7 +980,7 @@ export const DataUsagePage: React.FC<DataUsagePageProps> = ({ onNavigate }) => {
             <div className="flex items-center gap-3 mt-6">
               <button
                 onClick={() => setShowClearConfirm(false)}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-[var(--surface-secondary)] hover:bg-[var(--surface)] text-xs font-semibold text-[var(--text-secondary)] border border-[var(--border-color)] transition-colors"
+                className="flex-1 px-4 py-2.5 rounded-full bg-[var(--surface-secondary)] hover:bg-[var(--surface)] text-xs font-semibold text-[var(--text-secondary)] border border-[var(--border-color)] transition-colors"
               >
                 Cancel
               </button>
@@ -989,7 +989,7 @@ export const DataUsagePage: React.FC<DataUsagePageProps> = ({ onNavigate }) => {
                   clearHistory();
                   setShowClearConfirm(false);
                 }}
-                className="flex-1 px-4 py-2.5 rounded-xl bg-red-500 hover:bg-red-600 text-xs font-semibold text-white shadow-md transition-colors"
+                className="flex-1 px-4 py-2.5 rounded-full bg-red-500 hover:bg-red-600 text-xs font-semibold text-white shadow-md transition-colors"
               >
                 Clear History
               </button>

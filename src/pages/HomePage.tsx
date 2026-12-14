@@ -128,10 +128,10 @@ export const HomePage: React.FC<HomePageProps> = ({
       {/* Hero Header with greeting */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pt-2">
         <div>
-          <span className="text-xs font-mono uppercase tracking-wider text-[var(--accent)] font-semibold">
-            // MOOD-DRIVEN STREAMING
+          <span className="text-[11px] font-mono uppercase tracking-wider text-[var(--accent)] font-semibold">
+            // Mood-Driven Streaming
           </span>
-          <h1 className="text-2xl md:text-3xl font-extrabold tracking-tight text-[var(--text-primary)] mt-1">
+          <h1 className="font-serif text-3xl md:text-4xl font-semibold tracking-tight text-[var(--text-primary)] mt-1">
             {getGreeting()}
             {user.displayName ? (
               <>
@@ -139,25 +139,25 @@ export const HomePage: React.FC<HomePageProps> = ({
               </>
             ) : null}
           </h1>
-          <p className="text-xs md:text-sm text-[var(--text-secondary)] mt-1">
+          <p className="text-xs md:text-sm text-[var(--text-secondary)] mt-1.5">
             What frequency are you tuning into today?
           </p>
         </div>
 
         {/* Quick Tools Access Bar */}
-        <div className="flex items-center gap-2 shrink-0">
+        <div className="flex items-center gap-2 shrink-0 flex-wrap">
           <button
             onClick={onOpenTools}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)] transition-all shadow-sm"
+            className="flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]/60 transition-all shadow-sm cursor-pointer"
           >
             <Clock className="w-3.5 h-3.5 text-[var(--accent)]" />
-            <span>Focus & Ambient</span>
+            <span>Focus &amp; Ambient</span>
           </button>
           <button
             onClick={onOpenPlaylistImporter}
-            className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:border-emerald-400 transition-all shadow-sm"
+            className="flex items-center gap-2 px-4 py-2 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-xs font-semibold text-[var(--text-primary)] hover:border-[var(--accent)]/60 transition-all shadow-sm cursor-pointer"
           >
-            <FolderInput className="w-3.5 h-3.5 text-emerald-400" />
+            <FolderInput className="w-3.5 h-3.5 text-[var(--accent)]" />
             <span>Import Playlist</span>
           </button>
         </div>
@@ -172,11 +172,11 @@ export const HomePage: React.FC<HomePageProps> = ({
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             placeholder="Search songs, artists, albums, or vibes..."
-            className="w-full pl-12 pr-28 py-3.5 rounded-2xl bg-[var(--surface-secondary)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] transition-all shadow-inner"
+            className="w-full pl-12 pr-28 py-3.5 rounded-full bg-[var(--surface)] border border-[var(--border-color)] text-sm text-[var(--text-primary)] placeholder-[var(--text-muted)] focus:outline-none focus:border-[var(--accent)] transition-all shadow-inner"
           />
           <button
             type="submit"
-            className="absolute right-2 px-4 py-2 rounded-xl bg-[var(--accent)] text-black font-semibold text-xs hover:bg-[var(--accent-hover)] transition-colors shadow-sm"
+            className="absolute right-2 px-5 py-2 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs hover:bg-[var(--accent-hover)] transition-colors shadow-sm glow-accent-sm cursor-pointer"
           >
             Search
           </button>
@@ -205,15 +205,15 @@ export const HomePage: React.FC<HomePageProps> = ({
                 key={card.id}
                 onClick={() => onNavigate('search', card.query)}
                 className={cn(
-                  'group relative p-4 rounded-2xl cursor-pointer border border-[var(--border-color)] bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:border-white/20 hover:shadow-lg overflow-hidden',
+                  'group relative p-4 rounded-3xl cursor-pointer border border-[var(--border-color)] bg-gradient-to-br transition-all duration-300 hover:scale-[1.02] hover:border-[var(--accent)]/40 hover:shadow-lg overflow-hidden',
                   card.color
                 )}
               >
                 <div className="relative z-10">
-                  <div className="w-8 h-8 rounded-xl bg-black/40 backdrop-blur-md flex items-center justify-center text-[var(--accent)] mb-3 border border-white/10 group-hover:scale-110 transition-transform">
+                  <div className="w-9 h-9 rounded-full bg-black/40 backdrop-blur-md flex items-center justify-center text-[var(--accent)] mb-3 border border-white/10 group-hover:scale-110 transition-transform">
                     <Icon className="w-4 h-4" />
                   </div>
-                  <h3 className="font-bold text-sm text-white tracking-tight">{card.label}</h3>
+                  <h3 className="font-serif font-semibold text-base text-white tracking-tight">{card.label}</h3>
                   <p className="text-xs text-white/70 mt-0.5">{card.desc}</p>
                 </div>
               </div>

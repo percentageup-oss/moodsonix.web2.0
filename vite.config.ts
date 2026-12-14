@@ -24,8 +24,8 @@ export default defineConfig({
         name: 'Moodsonix',
         short_name: 'Moodsonix',
         description: 'AI-Powered YouTube Music Player PWA with mood discovery, synced LRCLIB lyrics, and ambient sound mixer.',
-        theme_color: '#0A0A0F',
-        background_color: '#0A0A0F',
+        theme_color: '#070A08',
+        background_color: '#070A08',
         display: 'standalone',
         start_url: '/',
         scope: '/',
@@ -57,6 +57,7 @@ export default defineConfig({
         ]
       },
       workbox: {
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
         globPatterns: ['**/*.{js,css,html,ico,png,svg}'],
         navigateFallbackDenylist: [/^\/api\//, /^\/auth\//, /^\/s\//],
         runtimeCaching: [

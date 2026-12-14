@@ -21,8 +21,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ className, v
       <button
         onClick={install}
         className={cn(
-          'flex items-center gap-2 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-color)] text-[var(--accent)] hover:bg-[var(--surface-secondary)] transition-all font-medium text-xs shadow-sm',
-          variant === 'compact' ? 'p-2' : 'px-3 py-2 w-full justify-center',
+          'flex items-center gap-2 rounded-full bg-[var(--surface-elevated)] border border-[var(--border-color)] text-[var(--accent)] hover:bg-[var(--surface-secondary)] transition-all font-medium text-xs shadow-sm',
+          variant === 'compact' ? 'p-2' : 'px-3.5 py-2 w-full justify-center',
           className
         )}
       >
@@ -38,8 +38,8 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ className, v
         <button
           onClick={() => setShowIOSGuide(true)}
           className={cn(
-            'flex items-center gap-2 rounded-xl bg-[var(--surface-elevated)] border border-[var(--border-color)] text-[var(--accent)] hover:bg-[var(--surface-secondary)] transition-all font-medium text-xs shadow-sm',
-            variant === 'compact' ? 'p-2' : 'px-3 py-2 w-full justify-center',
+            'flex items-center gap-2 rounded-full bg-[var(--surface-elevated)] border border-[var(--border-color)] text-[var(--accent)] hover:bg-[var(--surface-secondary)] transition-all font-medium text-xs shadow-sm',
+            variant === 'compact' ? 'p-2' : 'px-3.5 py-2 w-full justify-center',
             className
           )}
         >
@@ -75,7 +75,7 @@ export const PWAInstallButton: React.FC<PWAInstallButtonProps> = ({ className, v
               </div>
               <button
                 onClick={() => setShowIOSGuide(false)}
-                className="mt-5 w-full rounded-xl bg-[var(--accent)] text-black py-2 text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors"
+                className="mt-5 w-full rounded-full bg-[var(--accent)] text-[var(--on-accent)] py-2.5 text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors"
               >
                 Got It
               </button>

@@ -322,7 +322,7 @@ export const ShareSongModal: React.FC<ShareSongModalProps> = ({ song, isOpen, on
               <p className="text-[10px] font-mono text-[var(--text-muted)] truncate">
                 {PUBLIC_APP_URL.replace(/^https?:\/\//i, '')}
               </p>
-              <h4 className="text-sm font-semibold text-[var(--text-primary)] truncate">
+              <h4 className="font-serif text-base font-semibold text-[var(--text-primary)] truncate">
                 {song.title}
               </h4>
               <p className="text-xs text-[var(--text-secondary)] truncate">
@@ -395,7 +395,7 @@ export const ShareSongModal: React.FC<ShareSongModalProps> = ({ song, isOpen, on
             type="button"
             onClick={handleCopyLink}
             disabled={creating}
-            className="w-full py-2.5 px-4 rounded-xl bg-[var(--accent)] text-black text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer"
+            className="w-full py-2.5 px-4 rounded-full bg-[var(--accent)] text-[var(--on-accent)] text-xs font-semibold hover:bg-[var(--accent-hover)] transition-colors flex items-center justify-center gap-2 disabled:opacity-60 cursor-pointer shadow-md glow-accent-sm"
           >
             {creating ? (
               <>
@@ -420,7 +420,7 @@ export const ShareSongModal: React.FC<ShareSongModalProps> = ({ song, isOpen, on
               type="button"
               onClick={handleNativeShare}
               disabled={creating}
-              className="w-full py-2.5 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] border border-[var(--border-color)] text-xs font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
+              className="w-full py-2.5 rounded-full bg-[var(--surface)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] border border-[var(--border-color)] text-xs font-medium flex items-center justify-center gap-2 transition-colors disabled:opacity-60 cursor-pointer"
             >
               <Share2 className="w-4 h-4 text-[var(--accent)]" />
               <span>Share via apps...</span>

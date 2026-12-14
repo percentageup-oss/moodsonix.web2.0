@@ -38,7 +38,7 @@ export const SongRow: React.FC<SongRowProps> = ({ song, index, onShare }) => {
     <div
       onClick={handlePlayClick}
       className={cn(
-        'group relative flex items-center justify-between gap-3 px-3 py-2.5 rounded-xl cursor-pointer transition-all duration-200 border border-transparent',
+        'group relative flex items-center justify-between gap-3 px-3 py-2.5 rounded-2xl cursor-pointer transition-all duration-200 border border-transparent',
         isCurrent
           ? 'bg-[var(--surface-elevated)] border-[var(--border-color)] text-[var(--accent)] shadow-sm'
           : 'hover:bg-[var(--surface-secondary)] text-[var(--text-primary)]'

@@ -102,7 +102,7 @@ export const PlaylistImporterModal: React.FC<PlaylistImporterModalProps> = ({ is
             <button
               type="submit"
               disabled={isLoading || !inputUrl.trim()}
-              className="px-4 py-2.5 rounded-xl bg-[var(--accent)] text-black font-semibold text-xs hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50 flex items-center gap-1.5 shrink-0"
+              className="px-5 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs hover:bg-[var(--accent-hover)] transition-colors disabled:opacity-50 flex items-center gap-1.5 shrink-0"
             >
               {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : 'Fetch'}
             </button>
@@ -162,14 +162,14 @@ export const PlaylistImporterModal: React.FC<PlaylistImporterModalProps> = ({ is
             <div className="flex items-center gap-3 pt-3 border-t border-[var(--border-color)] shrink-0">
               <button
                 onClick={handlePlayNow}
-                className="flex-1 py-2.5 rounded-xl bg-[var(--accent)] text-black font-semibold text-xs flex items-center justify-center gap-2 hover:bg-[var(--accent-hover)] transition-colors shadow-md"
+                className="flex-1 py-2.5 rounded-full bg-[var(--accent)] text-[var(--on-accent)] font-semibold text-xs flex items-center justify-center gap-2 hover:bg-[var(--accent-hover)] transition-colors shadow-md glow-accent-sm"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>Play Now</span>
               </button>
               <button
                 onClick={handleAddToQueue}
-                className="flex-1 py-2.5 rounded-xl bg-[var(--surface)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] border border-[var(--border-color)] font-medium text-xs flex items-center justify-center gap-2 transition-colors"
+                className="flex-1 py-2.5 rounded-full bg-[var(--surface)] hover:bg-[var(--surface-secondary)] text-[var(--text-primary)] border border-[var(--border-color)] font-medium text-xs flex items-center justify-center gap-2 transition-colors"
               >
                 <ListPlus className="w-4 h-4 text-[var(--accent)]" />
                 <span>Add to Queue</span>

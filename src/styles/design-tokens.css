@@ -1,0 +1,55 @@
+/* Moodsonix 2.0 Design Tokens
+ * Central source of truth for colors, typography, radii, shadows, and motion.
+ */
+
+:root {
+  /* Core Surfaces (near-black with a subtle green tint) */
+  --bg: #070A08;
+  --surface: #0E1411;
+  --surface-secondary: #131B16;
+  --surface-elevated: #18221C;
+  --surface-glass: rgba(14, 20, 17, 0.78);
+
+  /* Text Hierarchy */
+  --text-primary: #F3F7F4;
+  --text-secondary: #B4C2B9;
+  --text-muted: #8A9A90;
+
+  /* Borders */
+  --border-color: rgba(255, 255, 255, 0.08);
+  --border-strong: rgba(255, 255, 255, 0.14);
+
+  /* Brand & Dynamic Accent (Default: Moodsonix Neon Green) */
+  --accent: #3DFF8F;
+  --accent-hover: #6EFFAB;
+  --accent-soft: rgba(61, 255, 143, 0.14);
+  --accent-glow: rgba(61, 255, 143, 0.28);
+  --on-accent: #070A08;
+
+  /* Logo Fixed Brand Green (never overwritten by custom accent) */
+  --brand-logo-green: #3DFF8F;
+  --brand-logo-lime: #A8FF5E;
+
+  /* Typography */
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-serif: 'Fraunces', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+
+  /* Shape & Radii */
+  --radius-sm: 0.75rem;
+  --radius-md: 1rem;
+  --radius-lg: 1.5rem;
+  --radius-xl: 2rem;
+  --radius-pill: 9999px;
+
+  /* Elevation & Glow Shadows */
+  --shadow-soft: 0 14px 36px -10px rgba(0, 0, 0, 0.6);
+  --shadow-glass: 0 20px 50px -12px rgba(0, 0, 0, 0.7);
+  --shadow-accent: 0 0 24px var(--accent-glow);
+
+  /* Motion */
+  --ease-snappy: cubic-bezier(0.22, 1, 0.36, 1);
+  --duration-fast: 150ms;
+  --duration-base: 220ms;
+  --duration-slow: 300ms;
+}

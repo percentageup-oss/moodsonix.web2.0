@@ -103,10 +103,10 @@ export const ToolsSheet: React.FC<ToolsSheetProps> = ({ isOpen, onClose, onNavig
   const themesList: { id: AppTheme; name: string; bg: string; accent: string; desc: string }[] = [
     {
       id: 'theme-midnight',
-      name: 'Midnight Dark',
-      bg: '#0A0A0F',
-      accent: '#C8F542',
-      desc: 'Default dark mode with vibrant acoustic lime accent'
+      name: 'Moodsonix Dark',
+      bg: '#070A08',
+      accent: '#3DFF8F',
+      desc: 'Default dark studio surfaces with Moodsonix neon green accent'
     },
     {
       id: 'theme-neon',
@@ -147,13 +147,13 @@ export const ToolsSheet: React.FC<ToolsSheetProps> = ({ isOpen, onClose, onNavig
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center p-1 rounded-xl bg-[var(--surface)] border border-[var(--border-color)] mb-6 shrink-0">
+        <div className="flex items-center p-1 rounded-full bg-[var(--surface)] border border-[var(--border-color)] mb-6 shrink-0">
           <button
             onClick={() => setActiveTab('focus')}
             className={cn(
-              'flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-medium transition-all',
+              'flex-1 flex items-center justify-center gap-2 py-2 rounded-full text-xs font-semibold transition-all',
               activeTab === 'focus'
-                ? 'bg-[var(--surface-secondary)] text-[var(--accent)] shadow-sm'
+                ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-sm'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             )}
           >
@@ -163,9 +163,9 @@ export const ToolsSheet: React.FC<ToolsSheetProps> = ({ isOpen, onClose, onNavig
           <button
             onClick={() => setActiveTab('ambient')}
             className={cn(
-              'flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-medium transition-all',
+              'flex-1 flex items-center justify-center gap-2 py-2 rounded-full text-xs font-semibold transition-all',
               activeTab === 'ambient'
-                ? 'bg-[var(--surface-secondary)] text-[var(--accent)] shadow-sm'
+                ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-sm'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             )}
           >
@@ -175,9 +175,9 @@ export const ToolsSheet: React.FC<ToolsSheetProps> = ({ isOpen, onClose, onNavig
           <button
             onClick={() => setActiveTab('theme')}
             className={cn(
-              'flex-1 flex items-center justify-center gap-2 py-2 rounded-lg text-xs font-medium transition-all',
+              'flex-1 flex items-center justify-center gap-2 py-2 rounded-full text-xs font-semibold transition-all',
               activeTab === 'theme'
-                ? 'bg-[var(--surface-secondary)] text-[var(--accent)] shadow-sm'
+                ? 'bg-[var(--accent)] text-[var(--on-accent)] shadow-sm'
                 : 'text-[var(--text-muted)] hover:text-[var(--text-primary)]'
             )}
           >
@@ -196,7 +196,7 @@ export const ToolsSheet: React.FC<ToolsSheetProps> = ({ isOpen, onClose, onNavig
                 className={cn(
                   'px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all',
                   mode === 'focus'
-                    ? 'bg-[var(--accent)] text-black'
+                    ? 'bg-[var(--accent)] text-[var(--on-accent)]'
                     : 'bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 )}
               >
@@ -207,7 +207,7 @@ export const ToolsSheet: React.FC<ToolsSheetProps> = ({ isOpen, onClose, onNavig
                 className={cn(
                   'px-3.5 py-1.5 rounded-full text-xs font-semibold transition-all',
                   mode === 'break'
-                    ? 'bg-[var(--accent)] text-black'
+                    ? 'bg-[var(--accent)] text-[var(--on-accent)]'
                     : 'bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                 )}
               >
@@ -260,7 +260,7 @@ export const ToolsSheet: React.FC<ToolsSheetProps> = ({ isOpen, onClose, onNavig
               </button>
               <button
                 onClick={isActive ? pause : (timeLeft < totalDuration ? resume : start)}
-                className="w-14 h-14 rounded-full bg-[var(--accent)] text-black flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all glow-accent"
+                className="w-14 h-14 rounded-full bg-[var(--accent)] text-[var(--on-accent)] flex items-center justify-center shadow-lg hover:scale-105 active:scale-95 transition-all glow-accent"
                 title={isActive ? 'Pause' : 'Start'}
               >
                 {isActive ? (
@@ -315,8 +315,8 @@ export const ToolsSheet: React.FC<ToolsSheetProps> = ({ isOpen, onClose, onNavig
                   className={cn(
                     'px-3 py-1 rounded-full text-xs font-semibold transition-colors',
                     rainEnabled
-                      ? 'bg-[var(--accent)] text-black'
-                      : 'bg-[var(--surface-secondary)] text-[var(--text-muted)] hover:text-white'
+                      ? 'bg-[var(--accent)] text-[var(--on-accent)]'
+                      : 'bg-[var(--surface-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   )}
                 >
                   {rainEnabled ? 'ON' : 'OFF'}
@@ -351,8 +351,8 @@ export const ToolsSheet: React.FC<ToolsSheetProps> = ({ isOpen, onClose, onNavig
                   className={cn(
                     'px-3 py-1 rounded-full text-xs font-semibold transition-colors',
                     campfireEnabled
-                      ? 'bg-[var(--accent)] text-black'
-                      : 'bg-[var(--surface-secondary)] text-[var(--text-muted)] hover:text-white'
+                      ? 'bg-[var(--accent)] text-[var(--on-accent)]'
+                      : 'bg-[var(--surface-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   )}
                 >
                   {campfireEnabled ? 'ON' : 'OFF'}
@@ -387,8 +387,8 @@ export const ToolsSheet: React.FC<ToolsSheetProps> = ({ isOpen, onClose, onNavig
                   className={cn(
                     'px-3 py-1 rounded-full text-xs font-semibold transition-colors',
                     natureEnabled
-                      ? 'bg-[var(--accent)] text-black'
-                      : 'bg-[var(--surface-secondary)] text-[var(--text-muted)] hover:text-white'
+                      ? 'bg-[var(--accent)] text-[var(--on-accent)]'
+                      : 'bg-[var(--surface-secondary)] text-[var(--text-muted)] hover:text-[var(--text-primary)]'
                   )}
                 >
                   {natureEnabled ? 'ON' : 'OFF'}
