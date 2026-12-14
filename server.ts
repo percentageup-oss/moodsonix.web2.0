@@ -53,7 +53,7 @@ const PIPED_INSTANCES = [
 ];
 let preferredPipedInstance = PIPED_INSTANCES[0];
 
-// YouTube.js client singleton
+// YouTube.js client singleton (metadata/search)
 let innertubeInstance: Innertube | null = null;
 let innertubePromise: Promise<Innertube> | null = null;
 
@@ -80,6 +80,32 @@ async function getInnertube(): Promise<Innertube> {
   })();
 
   return innertubePromise;
+}
+
+// Player-enabled YouTube.js client singleton for deciphering direct audio stream URLs
+let streamInnertubeInstance: Innertube | null = null;
+let streamInnertubePromise: Promise<Innertube> | null = null;
+
+async function getStreamInnertube(): Promise<Innertube> {
+  if (streamInnertubeInstance) return streamInnertubeInstance;
+  if (streamInnertubePromise) return streamInnertubePromise;
+
+  streamInnertubePromise = (async () => {
+    try {
+      const yt = await Innertube.create({
+        cache: new UniversalCache(false),
+        generate_session_locally: true,
+        retrieve_player: true
+      });
+      streamInnertubeInstance = yt;
+      return yt;
+    } catch (err) {
+      streamInnertubePromise = null;
+      throw err;
+    }
+  })();
+
+  return streamInnertubePromise;
 }
 
 // Helper to clean YouTube title for lyrics searching
@@ -752,6 +778,135 @@ app.get('/api/song/:id', async (req: Request, res: Response) => {
       duration: 180,
       url: `https://www.youtube.com/watch?v=${videoId}`,
       isPlayable: true
+    });
+  }
+});
+
+interface ResolvedAudioStream {
+  videoId: string;
+  audioUrl: string;
+  mimeType: string;
+  bitrate: number;
+  contentLength: number | null;
+  duration: number;
+  title: string;
+  artist: string;
+  thumbnail: string;
+  expiresAt: number;
+  provider: 'youtubei' | 'piped';
+}
+
+function parseStreamExpiryMs(streamUrl: string): number {
+  try {
+    const parsed = new URL(streamUrl);
+    const expireParam = parsed.searchParams.get('expire');
+    if (expireParam) {
+      const expireSec = Number(expireParam);
+      if (Number.isFinite(expireSec) && expireSec > 0) {
+        return expireSec * 1000;
+      }
+    }
+  } catch {}
+  return Date.now() + 4 * 60 * 60 * 1000;
+}
+
+async function resolveAudioStream(videoId: string): Promise<ResolvedAudioStream | null> {
+  // 1. Try YouTube.js with deciphering across compatible clients
+  try {
+    const yt = await withTimeout(getStreamInnertube(), 6000);
+    const clientsToTry: Array<'ANDROID' | 'IOS' | 'WEB' | 'TV_EMBEDDED'> = ['ANDROID', 'IOS', 'WEB', 'TV_EMBEDDED'];
+
+    for (const client of clientsToTry) {
+      try {
+        const info = await withTimeout(yt.getBasicInfo(videoId, client), 5000);
+        const format = info.chooseFormat({ type: 'audio', quality: 'best' });
+        const url = format?.decipher(yt.session.player) || format?.url || '';
+        if (url && /^https?:\/\//i.test(url)) {
+          const basic = info.basic_info;
+          return {
+            videoId,
+            audioUrl: url,
+            mimeType: format.mime_type || 'audio/mp4',
+            bitrate: format.bitrate || format.average_bitrate || 128000,
+            contentLength: format.content_length ?? null,
+            duration: basic?.duration || Math.round((format.approx_duration_ms || 0) / 1000),
+            title: basic?.title || 'Unknown Song',
+            artist: basic?.author || 'Unknown Artist',
+            thumbnail: basic?.thumbnail?.[0]?.url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+            expiresAt: parseStreamExpiryMs(url),
+            provider: 'youtubei'
+          };
+        }
+      } catch {
+        // Try next InnerTube client
+      }
+    }
+  } catch {
+    // Fall through to Piped
+  }
+
+  // 2. Fallback to Piped /streams/:videoId audioStreams
+  for (const instance of [preferredPipedInstance, ...PIPED_INSTANCES.filter((i) => i !== preferredPipedInstance)]) {
+    const data = await fetchJsonSafe(`${instance}/streams/${encodeURIComponent(videoId)}`, 5000);
+    const audioStreams: any[] = Array.isArray(data?.audioStreams) ? data.audioStreams : [];
+    if (audioStreams.length === 0) continue;
+
+    const validStreams = audioStreams
+      .filter((s) => typeof s?.url === 'string' && /^https?:\/\//i.test(s.url) && !s.videoOnly)
+      .sort((a, b) => {
+        const aM4a = String(a.mimeType || '').includes('mp4') ? 1 : 0;
+        const bM4a = String(b.mimeType || '').includes('mp4') ? 1 : 0;
+        if (aM4a !== bM4a) return bM4a - aM4a;
+        return Number(b.bitrate || 0) - Number(a.bitrate || 0);
+      });
+
+    const chosen = validStreams[0];
+    if (chosen?.url) {
+      preferredPipedInstance = instance;
+      return {
+        videoId,
+        audioUrl: chosen.url,
+        mimeType: chosen.mimeType || 'audio/mp4',
+        bitrate: Number(chosen.bitrate || 128000),
+        contentLength: chosen.contentLength ? Number(chosen.contentLength) : null,
+        duration: Number(data.duration || 0),
+        title: data.title || 'Unknown Song',
+        artist: data.uploader || 'Unknown Artist',
+        thumbnail: data.thumbnailUrl || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`,
+        expiresAt: parseStreamExpiryMs(chosen.url),
+        provider: 'piped'
+      };
+    }
+  }
+
+  return null;
+}
+
+// Resolve playable audio stream URL lazily for native / audio playback
+app.get(['/api/stream', '/api/stream/:id'], async (req: Request, res: Response) => {
+  res.setHeader('Content-Type', 'application/json; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-store');
+
+  const rawId = req.params.id ?? (Array.isArray(req.query.id) ? req.query.id[0] : req.query.id);
+  const videoId = String(rawId || '').trim();
+
+  if (!videoId || !/^[A-Za-z0-9_-]{6,20}$/.test(videoId)) {
+    return res.status(400).json({ error: 'Valid YouTube videoId is required' });
+  }
+
+  try {
+    const resolved = await resolveAudioStream(videoId);
+    if (!resolved) {
+      return res.status(502).json({
+        error: 'Unable to resolve audio stream URL for videoId',
+        videoId
+      });
+    }
+    return res.status(200).json(resolved);
+  } catch (err: any) {
+    return res.status(500).json({
+      error: err?.message || 'Stream resolution failed',
+      videoId
     });
   }
 });

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Moodsonix</string>
+    <string name="playback_channel_name">Moodsonix playback</string>
+    <string name="playback_channel_description">Controls for active Moodsonix music playback</string>
+</resources>
